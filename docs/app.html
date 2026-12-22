@@ -1,25 +1,25 @@
 <!DOCTYPE html>
-<html lang="vi" style="color-scheme: light dark;">
+<html lang="vi" style="color-scheme: light;">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ToánThi 12–4–6 — Hệ Thống Tạo Đề &amp; Luyện Thi Toán THPT</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    /* Standalone Light & Dark Theme Tokens (for GitHub Pages & direct browser usage) */
+    /* Authentic Figma Community Aetherfield Light Editorial Tokens (for GitHub Pages & browsers) */
     :root {
       --background: #ffffff;
-      --content: #f4f4f5;
-      --card: #fafafa;
-      --sidebar: #f4f4f5;
-      --border: #e4e4e7;
-      --card-border: #e4e4e7;
-      --foreground: #09090b;
-      --muted-foreground: #52525b;
-      --primary: #18181b;
+      --content: #f3f4f6;
+      --card: #ffffff;
+      --sidebar: #f5f2eb;
+      --border: #e2e5ea;
+      --card-border: #e2e5ea;
+      --foreground: #111317;
+      --muted-foreground: #575d68;
+      --primary: #111317;
       --primary-foreground: #ffffff;
-      --secondary: #e4e4e7;
-      --secondary-foreground: #18181b;
+      --secondary: #efeae0;
+      --secondary-foreground: #111317;
       --success: #15803d;
       --warning: #b45309;
       --error: #b91c1c;
@@ -27,29 +27,6 @@
       --chart-2: #0d9488;
       --chart-3: #d97706;
       --chart-4: #dc2626;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --background: #09090b;
-        --content: #18181b;
-        --card: #18181b;
-        --sidebar: #141417;
-        --border: #27272a;
-        --card-border: #27272a;
-        --foreground: #fafafa;
-        --muted-foreground: #a1a1aa;
-        --primary: #fafafa;
-        --primary-foreground: #09090b;
-        --secondary: #27272a;
-        --secondary-foreground: #fafafa;
-        --success: #4ade80;
-        --warning: #fbbf24;
-        --error: #f87171;
-        --chart-1: #60a5fa;
-        --chart-2: #2dd4bf;
-        --chart-3: #fbbf24;
-        --chart-4: #f87171;
-      }
     }
 
     @media (pointer: fine) {
@@ -167,7 +144,7 @@
       .q-anchor { content-visibility: visible; }
     }
 
-    /* ==================== VIETNAMESE-SAFE TYPOGRAPHY & LANDING POLISH ==================== */
+    /* ==================== AETHERFIELD EDITORIAL DESIGN SYSTEM (Figma Community) ==================== */
     :root {
       --ease-out-weighted: cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -177,11 +154,21 @@
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
-    /* Tabular numbers in the same Vietnamese-safe sans font (prevents broken monospace diacritics on đ/điểm/giờ) */
+    /* Vietnamese-safe Editorial Serif voice (Georgia / Noto Serif / Times New Roman — 100% Vietnamese coverage) */
+    .font-editorial {
+      font-family: Georgia, 'Noto Serif', 'Times New Roman', serif;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    /* Tabular numbers in unified Vietnamese-safe sans font */
     .font-mono-num {
       font-family: inherit;
       font-variant-numeric: tabular-nums;
       font-feature-settings: "tnum" 1;
+    }
+    .font-index {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
     }
     code, pre {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -189,34 +176,157 @@
     #landing-screen em, #landing-screen i { font-style: normal; }
     #landing-screen h1, #landing-screen h2, #landing-screen h3, #landing-screen h4 {
       text-wrap: balance;
-      letter-spacing: -0.005em;
     }
     #landing-screen p, #landing-screen li {
       text-wrap: pretty;
       line-height: 1.65;
     }
-    .section-anchor { scroll-margin-top: 88px; }
+    .section-anchor { scroll-margin-top: 84px; }
 
-    /* Crisp high-contrast Hero heading (no transparent text-fill hazard, generous space for Vietnamese accents) */
-    .hero-heading-gradient {
-      display: block;
-      padding-top: 0.08em;
-      padding-bottom: 0.12em;
-      line-height: 1.32;
+    /* Aetherfield signature atmospheric sky-blue -> mist -> warm ivory hero wash */
+    .af-hero-bg {
+      background: linear-gradient(180deg, #A9D0FA 0%, #D4E6FA 42%, #F2EFE8 84%, #FFFFFF 100%);
+      background: linear-gradient(
+        180deg,
+        color-mix(in srgb, #95C6FA 62%, var(--background)) 0%,
+        color-mix(in srgb, #CCE2FA 52%, var(--background)) 42%,
+        color-mix(in srgb, #F0ECE3 62%, var(--background)) 84%,
+        var(--background) 100%
+      );
+    }
+
+    /* Aetherfield signature warm sand / oatmeal band */
+    .af-sand-band {
+      background-color: #EFECE4;
+      background-color: color-mix(in srgb, #EBE6DA 82%, var(--background));
+    }
+
+    /* Aetherfield soft atmospheric sky visual container */
+    .af-sky-panel {
+      background: linear-gradient(145deg, #B8D8FA 0%, #DFEDFC 52%, #F3F1EB 100%);
+      background: linear-gradient(
+        145deg,
+        color-mix(in srgb, #A6CFFA 68%, var(--card)) 0%,
+        color-mix(in srgb, #D9EAFC 58%, var(--card)) 52%,
+        color-mix(in srgb, #F1ECE2 62%, var(--card)) 100%
+      );
+    }
+
+    /* Aetherfield signature Cobalt duotone spotlight card */
+    .af-cobalt-panel {
+      background: linear-gradient(155deg, #1D4ED8 0%, #2563EB 55%, #3B82F6 100%);
+      color: #FFFFFF;
+    }
+
+    /* Aetherfield signature Acid-Yellow / Chartreuse accent (always paired with #111317 for >14:1 contrast) */
+    .af-acid {
+      background-color: #EEF644;
+      color: #111317;
+    }
+    .af-acid-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: #EEF644;
+      color: #111317;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .af-cobalt-text {
+      color: #2563EB;
+    }
+
+    /* Architectural outer device frame (1.5px dark hairline + elevated diffused shadow) */
+    .af-device-frame {
+      border: 1.5px solid color-mix(in srgb, var(--foreground) 72%, var(--border));
+      border-radius: 20px;
+      background-color: var(--card);
+      box-shadow: 0 24px 64px -16px rgba(15, 23, 42, 0.14), 0 4px 16px -4px rgba(15, 23, 42, 0.06);
+    }
+
+    /* Elevated editorial card */
+    .af-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Signature Aetherfield sharp bullet-prefixed buttons */
+    .af-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border: 1px solid var(--primary);
+      border-radius: 4px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      min-height: 44px;
+      cursor: pointer;
+      transition: transform 280ms var(--ease-out-weighted), opacity 280ms var(--ease-out-weighted);
+    }
+    .af-btn-primary:hover { opacity: 0.88; }
+    .af-btn-primary:active { transform: scale(0.98); }
+
+    .af-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background-color: var(--card);
       color: var(--foreground);
+      border: 1px solid color-mix(in srgb, var(--foreground) 22%, var(--border));
+      border-radius: 4px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      min-height: 44px;
+      cursor: pointer;
+      transition: transform 280ms var(--ease-out-weighted), opacity 280ms var(--ease-out-weighted);
+    }
+    .af-btn-secondary:hover { opacity: 0.86; }
+    .af-btn-secondary:active { transform: scale(0.98); }
+
+    .af-dot {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background-color: currentColor;
+      opacity: 0.78;
+      flex-shrink: 0;
+    }
+
+    /* Minimalist sticky editorial topbar */
+    .af-topbar {
+      background-color: var(--background);
+      background-color: color-mix(in srgb, var(--background) 80%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
     }
 
     .btn-weighted {
-      transition: transform 300ms var(--ease-out-weighted), opacity 300ms var(--ease-out-weighted);
+      transition: transform 280ms var(--ease-out-weighted), opacity 280ms var(--ease-out-weighted);
     }
-    .btn-weighted:hover { opacity: 0.9; }
+    .btn-weighted:hover { opacity: 0.88; }
     .btn-weighted:active { transform: scale(0.98); }
+
     .card-hover {
       transition: transform 300ms var(--ease-out-weighted), opacity 300ms var(--ease-out-weighted);
     }
     .card-hover:hover { transform: translateY(-2px); }
 
-    /* Safe progressive reveal: always legible so content can NEVER vanish or look washed out */
+    /* Safe progressive reveal: always legible */
     .reveal-item {
       opacity: 1;
       transform: none;
@@ -231,28 +341,22 @@
       transform: translateY(0);
     }
 
-    /* Readable Tagline Reveal (legible 0.55 base -> crisp 1.0 lit) */
+    /* Readable Tagline Reveal */
     .tagline-word {
       display: inline-block;
-      opacity: 0.55;
+      opacity: 0.52;
       transition: opacity 400ms var(--ease-out-weighted);
       margin-right: 0.24em;
-      padding-top: 0.06em;
-      padding-bottom: 0.06em;
+      padding-top: 0.05em;
+      padding-bottom: 0.05em;
     }
     .tagline-word.is-lit { opacity: 1; }
 
-    .nav-glass {
-      background-color: var(--background);
-      background-color: color-mix(in srgb, var(--background) 92%, transparent);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-    }
     .mobile-drawer {
       opacity: 0;
       pointer-events: none;
       transform: translateY(-8px);
-      transition: opacity 300ms var(--ease-out-weighted), transform 500ms var(--ease-out-weighted);
+      transition: opacity 300ms var(--ease-out-weighted), transform 450ms var(--ease-out-weighted);
     }
     .mobile-drawer.is-open {
       opacity: 1;
@@ -261,8 +365,8 @@
     }
     .mobile-drawer .drawer-link {
       opacity: 0;
-      transform: translateY(16px);
-      transition: opacity 400ms var(--ease-out-weighted), transform 500ms var(--ease-out-weighted);
+      transform: translateY(14px);
+      transition: opacity 380ms var(--ease-out-weighted), transform 450ms var(--ease-out-weighted);
     }
     .mobile-drawer.is-open .drawer-link {
       opacity: 1;
@@ -274,7 +378,9 @@
     }
     .menu-open .menu-line-top { transform: translateY(4px) rotate(45deg); }
     .menu-open .menu-line-bottom { transform: translateY(-4px) rotate(-45deg); }
+
     .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.45);
       background-color: color-mix(in srgb, var(--background) 72%, transparent);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
@@ -285,10 +391,11 @@
       50% { opacity: 0.7; }
     }
     .skeleton-bar { animation: skelFade 1.4s var(--ease-out-weighted) infinite; }
+
     @media (prefers-reduced-motion: reduce) {
       .reveal-ready .reveal-item.reveal-pending, .reveal-item { opacity: 1; transform: none; transition: none; }
       .tagline-word { opacity: 1; transition: none; }
-      .btn-weighted, .card-hover, .mobile-drawer, .mobile-drawer .drawer-link, .menu-line {
+      .btn-weighted, .af-btn-primary, .af-btn-secondary, .card-hover, .mobile-drawer, .mobile-drawer .drawer-link, .menu-line {
         transition: opacity 200ms ease !important;
         transform: none !important;
       }
@@ -325,237 +432,288 @@
   <a href="#main-content" class="skip-link no-print">Chuyển thẳng tới nội dung chính</a>
   <div id="toast-root" aria-live="polite" aria-atomic="true" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
-  <!-- LANDING SCREEN (Connected directly to ToánThi 12–4–6 Web App) -->
-  <div id="landing-screen" class="hidden min-h-screen w-full text-base leading-6">
-    <!-- Floating Translucent Navbar -->
-    <header class="no-print fixed top-4 left-0 right-0 z-40 px-4">
-      <nav aria-label="Điều hướng trang giới thiệu" class="nav-glass max-w-6xl mx-auto h-14 px-4 rounded-2xl border border-[var(--border)] flex items-center justify-between gap-4">
-        <a href="#hero" class="flex items-center gap-3 text-[var(--foreground)] font-semibold text-base shrink-0 rounded-lg py-1" aria-label="Về đầu trang ToánThi 12–4–6">
-          <span class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 6h14" /><path d="M12 6v12" /><path d="M7 18h10" />
-            </svg>
-          </span>
+  <!-- LANDING SCREEN — Redesigned from Figma Community: Modern, Clean SaaS Company (Aetherfield) -->
+  <div id="landing-screen" class="hidden min-h-screen w-full text-base leading-6 bg-[var(--background)] text-[var(--foreground)]">
+    <!-- Minimalist Single-Row Editorial Topbar -->
+    <header class="no-print fixed top-0 left-0 right-0 z-40 af-topbar">
+      <nav aria-label="Điều hướng trang giới thiệu" class="max-w-6xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <a href="#hero" class="flex items-center gap-2.5 text-[var(--foreground)] font-bold text-base tracking-tight shrink-0" aria-label="Về đầu trang ToánThi 12–4–6">
+          <span class="w-7 h-7 rounded-[4px] bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-sm font-bold shrink-0" aria-hidden="true">∑</span>
           <span translate="no">ToánThi 12–4–6</span>
         </a>
 
-        <div class="hidden md:flex items-center gap-2" role="list">
-          <a href="#van-de" data-nav-link="van-de" class="nav-item px-3 py-2 rounded-lg text-sm font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] btn-weighted">Bài toán</a>
-          <a href="#loi-ich" data-nav-link="loi-ich" class="nav-item px-3 py-2 rounded-lg text-sm font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] btn-weighted">Hiệu quả</a>
-          <a href="#quy-trinh" data-nav-link="quy-trinh" class="nav-item px-3 py-2 rounded-lg text-sm font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] btn-weighted">Quy trình</a>
-          <a href="#ket-qua" data-nav-link="ket-qua" class="nav-item px-3 py-2 rounded-lg text-sm font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] btn-weighted">Kết quả</a>
-          <a href="#hoi-dap" data-nav-link="hoi-dap" class="nav-item px-3 py-2 rounded-lg text-sm font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] btn-weighted">Hỏi đáp</a>
+        <div class="hidden md:flex items-center gap-6" role="list">
+          <a href="#tinh-nang" data-nav-link="tinh-nang" class="nav-item text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] btn-weighted">Tính năng</a>
+          <a href="#gia-tri" data-nav-link="gia-tri" class="nav-item text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] btn-weighted">Hiệu quả</a>
+          <a href="#quy-trinh" data-nav-link="quy-trinh" class="nav-item text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] btn-weighted">Quy trình</a>
+          <a href="#ket-qua" data-nav-link="ket-qua" class="nav-item text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] btn-weighted">Kết quả</a>
+          <a href="#hoi-dap" data-nav-link="hoi-dap" class="nav-item text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] btn-weighted">Hỏi đáp</a>
+          <button type="button" data-launch-app="auth" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--foreground)] hover:opacity-75 transition-opacity cursor-pointer">
+            <span>Vào ứng dụng</span>
+            <span aria-hidden="true">→</span>
+          </button>
         </div>
 
-        <div class="flex items-center gap-2">
-          <button type="button" data-launch-app="auth" class="hidden sm:inline-flex items-center justify-center py-2 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold btn-weighted cursor-pointer">
-            Tạo đề 12–4–6 đầu tiên
-          </button>
-          <button type="button" id="mobileMenuBtn" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobileDrawer" class="md:hidden w-11 h-11 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] flex items-center justify-center btn-weighted cursor-pointer">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
-              <line class="menu-line menu-line-top" x1="4" y1="8" x2="20" y2="8" />
-              <line class="menu-line menu-line-bottom" x1="4" y1="16" x2="20" y2="16" />
-            </svg>
-          </button>
-        </div>
+        <button type="button" id="mobileMenuBtn" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobileDrawer" class="md:hidden w-11 h-11 rounded-[4px] border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] flex items-center justify-center btn-weighted cursor-pointer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <line class="menu-line menu-line-top" x1="4" y1="8" x2="20" y2="8" />
+            <line class="menu-line menu-line-bottom" x1="4" y1="16" x2="20" y2="16" />
+          </svg>
+        </button>
       </nav>
     </header>
 
     <!-- Full-Height Mobile Drawer -->
     <div id="mobileDrawer" class="mobile-drawer fixed inset-0 z-30 bg-[var(--background)] pt-24 pb-8 px-6 flex flex-col justify-between md:hidden" aria-hidden="true">
-      <nav aria-label="Điều hướng di động" class="flex flex-col gap-3">
-        <a href="#van-de" style="transition-delay: 0ms;" class="drawer-link py-3 px-4 rounded-xl border border-[var(--border)] bg-[var(--card)] text-lg font-semibold text-[var(--foreground)]">Bài toán ôn thi</a>
-        <a href="#loi-ich" style="transition-delay: 60ms;" class="drawer-link py-3 px-4 rounded-xl border border-[var(--border)] bg-[var(--card)] text-lg font-semibold text-[var(--foreground)]">Hiệu quả thực tế</a>
-        <a href="#quy-trinh" style="transition-delay: 120ms;" class="drawer-link py-3 px-4 rounded-xl border border-[var(--border)] bg-[var(--card)] text-lg font-semibold text-[var(--foreground)]">Quy trình 3 bước</a>
-        <a href="#ket-qua" style="transition-delay: 180ms;" class="drawer-link py-3 px-4 rounded-xl border border-[var(--border)] bg-[var(--card)] text-lg font-semibold text-[var(--foreground)]">Kết quả từ giáo viên</a>
-        <a href="#hoi-dap" style="transition-delay: 240ms;" class="drawer-link py-3 px-4 rounded-xl border border-[var(--border)] bg-[var(--card)] text-lg font-semibold text-[var(--foreground)]">Câu hỏi thường gặp</a>
+      <nav aria-label="Điều hướng di động" class="flex flex-col divide-y divide-[var(--border)] border-y border-[var(--border)]">
+        <a href="#tinh-nang" style="transition-delay: 0ms;" class="drawer-link py-4 flex items-center justify-between text-lg font-medium text-[var(--foreground)]"><span>Tính năng 12–4–6</span><span class="font-index text-xs text-[var(--muted-foreground)]">001</span></a>
+        <a href="#gia-tri" style="transition-delay: 60ms;" class="drawer-link py-4 flex items-center justify-between text-lg font-medium text-[var(--foreground)]"><span>Hiệu quả thực tế</span><span class="font-index text-xs text-[var(--muted-foreground)]">002</span></a>
+        <a href="#quy-trinh" style="transition-delay: 120ms;" class="drawer-link py-4 flex items-center justify-between text-lg font-medium text-[var(--foreground)]"><span>Quy trình 3 bước</span><span class="font-index text-xs text-[var(--muted-foreground)]">003</span></a>
+        <a href="#ket-qua" style="transition-delay: 180ms;" class="drawer-link py-4 flex items-center justify-between text-lg font-medium text-[var(--foreground)]"><span>Kết quả từ giáo viên</span><span class="font-index text-xs text-[var(--muted-foreground)]">004</span></a>
+        <a href="#hoi-dap" style="transition-delay: 240ms;" class="drawer-link py-4 flex items-center justify-between text-lg font-medium text-[var(--foreground)]"><span>Câu hỏi thường gặp</span><span class="font-index text-xs text-[var(--muted-foreground)]">005</span></a>
       </nav>
       <div style="transition-delay: 300ms;" class="drawer-link flex flex-col gap-3">
-        <button type="button" data-launch-app="auth" class="w-full py-3 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-base font-semibold btn-weighted cursor-pointer">
-          Tạo đề 12–4–6 đầu tiên
-        </button>
-        <p class="text-xs text-[var(--muted-foreground)] text-center">Miễn phí trọn học kỳ cho lớp tối đa 45 học sinh</p>
+        <button type="button" data-launch-app="auth" class="af-btn-primary w-full"><span class="af-dot" aria-hidden="true"></span><span>Tạo đề 12–4–6 đầu tiên</span></button>
+        <button type="button" data-launch-app="teacher-exams" class="af-btn-secondary w-full"><span class="af-dot" aria-hidden="true"></span><span>Mở thẳng cổng Giáo viên</span></button>
       </div>
     </div>
 
-    <div id="landing-main" class="pt-24">
-      <!-- HERO -->
-      <section id="hero" class="section-anchor pt-12 pb-16 sm:pt-16 sm:pb-24 px-4">
+    <div id="landing-main">
+      <!-- SECTION 1: ATMOSPHERIC SKY-TO-IVORY EDITORIAL HERO + ARCHITECTURAL APP FRAME -->
+      <section id="hero" class="section-anchor af-hero-bg pt-28 pb-16 sm:pt-36 sm:pb-24 px-4 sm:px-6">
         <div class="max-w-6xl mx-auto">
-          <div class="max-w-[680px] mx-auto text-center flex flex-col items-center gap-6">
-            <h1 class="hero-heading-gradient text-3xl sm:text-5xl font-bold tracking-normal leading-[1.32]">
-              Tạo đề Toán THPT 12–4–6<br />không còn chấm tay và soạn rời rạc
+          <div class="max-w-[760px] mx-auto text-center flex flex-col items-center gap-5">
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl leading-[1.24] text-[var(--foreground)]">
+              <span class="font-editorial block">Luyện đề Toán THPT 12–4–6,</span>
+              <span class="font-bold block mt-1">chuẩn thang Bộ GD&amp;ĐT</span>
             </h1>
-            <p class="text-base sm:text-lg leading-relaxed text-[var(--muted-foreground)] max-w-[680px]">
-              Sinh đề thi thử mức 5+, 7+, 9+ và đề theo chuyên đề trong 18 giây, chấm tự động chuẩn thang lũy tiến Bộ GD&amp;ĐT và phát đề câu tương tự cho từng lỗi sai của học sinh.
+
+            <p class="text-base sm:text-lg text-[var(--muted-foreground)] max-w-[600px] leading-relaxed">
+              Sinh đề 5+, 7+, 9+ trong 18 giây, chấm tự động thang lũy tiến và phát đề câu tương tự cho từng lỗi sai của học sinh.
             </p>
-            <div class="flex flex-col items-center gap-3 pt-2">
-              <button type="button" data-launch-app="auth" class="inline-flex items-center gap-2 py-2.5 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-base font-semibold btn-weighted min-h-[44px] cursor-pointer">
+
+            <!-- Dual Aetherfield Bullet-Prefixed Sharp CTAs -->
+            <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+              <button type="button" data-launch-app="auth" class="af-btn-primary">
+                <span class="af-dot" aria-hidden="true"></span>
                 <span>Tạo đề 12–4–6 đầu tiên</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M5 12h14" /><path d="M13 6l6 6-6 6" />
-                </svg>
               </button>
-              <p class="text-xs text-[var(--muted-foreground)]">
-                Miễn phí cho lớp dưới 45 học sinh · Mở trực tiếp ứng dụng ToánThi 12–4–6
-              </p>
+              <button type="button" data-launch-app="teacher-exams" class="af-btn-secondary">
+                <span class="af-dot" aria-hidden="true"></span>
+                <span>Mở thẳng cổng Giáo viên</span>
+              </button>
             </div>
-            <div class="pt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-[var(--muted-foreground)]">
-              <span class="inline-flex items-center gap-2">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
-                <span><strong class="text-[var(--foreground)] font-semibold font-mono-num">418</strong> giáo viên Toán THPT</span>
-              </span>
-              <span class="inline-flex items-center gap-2">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
-                <span><strong class="text-[var(--foreground)] font-semibold font-mono-num">14.260</strong> học sinh lớp 12 luyện mỗi tuần</span>
-              </span>
+
+            <div class="pt-1 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm text-[var(--muted-foreground)]">
+              <span><strong class="font-semibold text-[var(--foreground)] font-mono-num">418</strong> giáo viên Toán THPT</span>
+              <span aria-hidden="true">·</span>
+              <span><strong class="font-semibold text-[var(--foreground)] font-mono-num">14.260</strong> học sinh lớp 12 luyện mỗi tuần</span>
+              <span aria-hidden="true">·</span>
+              <span>Miễn phí lớp dưới 45 học sinh</span>
             </div>
           </div>
 
-          <!-- Hero Interactive Matrix & MOET Progressive Scorer -->
-          <div class="mt-12 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--border)]">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="flex items-center gap-2 shrink-0" aria-hidden="true">
-                  <span class="w-3 h-3 rounded-full bg-[var(--border)]"></span>
-                  <span class="w-3 h-3 rounded-full bg-[var(--border)]"></span>
-                  <span class="w-3 h-3 rounded-full bg-[var(--border)]"></span>
+          <!-- Architectural App Frame Anchoring the Fold (1.5px crisp dark frame + 3 modular Aetherfield cards) -->
+          <div class="mt-12 sm:mt-14 af-device-frame p-5 sm:p-8">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--border)]">
+              <div class="space-y-1">
+                <div class="text-lg sm:text-xl font-semibold text-[var(--foreground)] leading-snug">
+                  Chào buổi sáng, Cô Nguyễn Minh Anh
                 </div>
-                <p class="text-sm font-semibold text-[var(--foreground)] leading-snug">
-                  Xem trước ma trận đề và thang điểm Bộ GD&amp;ĐT
+                <p id="matrixSubtitle" class="text-sm text-[var(--muted-foreground)]">
+                  Ma trận 22 câu chuẩn GDPT 2018 (90 phút) và bảng điểm lớp 12A1 đã sẵn sàng.
                 </p>
               </div>
-              <div class="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--border)] bg-[var(--background)] self-start sm:self-auto" role="tablist" aria-label="Chọn mức độ ma trận đề">
-                <button type="button" role="tab" aria-selected="false" data-level="5+" class="level-tab py-2 px-3 rounded-lg text-sm font-semibold text-[var(--muted-foreground)] btn-weighted cursor-pointer">Mức 5+</button>
-                <button type="button" role="tab" aria-selected="true" data-level="7+" class="level-tab py-2 px-3 rounded-lg text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] btn-weighted cursor-pointer">Mức 7+</button>
-                <button type="button" role="tab" aria-selected="false" data-level="9+" class="level-tab py-2 px-3 rounded-lg text-sm font-semibold text-[var(--muted-foreground)] btn-weighted cursor-pointer">Mức 9+</button>
+
+              <!-- Crisp Level Switcher -->
+              <div class="inline-flex items-center gap-1 p-1 rounded-[6px] border border-[var(--border)] bg-[var(--background)] self-start md:self-auto" role="tablist" aria-label="Chọn mức độ ma trận đề">
+                <button type="button" role="tab" aria-selected="false" data-level="5+" class="level-tab py-1.5 px-3 rounded-[4px] text-xs sm:text-sm font-semibold text-[var(--muted-foreground)] btn-weighted cursor-pointer">Mức 5+</button>
+                <button type="button" role="tab" aria-selected="true" data-level="7+" class="level-tab py-1.5 px-3 rounded-[4px] text-xs sm:text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] btn-weighted cursor-pointer">Mức 7+</button>
+                <button type="button" role="tab" aria-selected="false" data-level="9+" class="level-tab py-1.5 px-3 rounded-[4px] text-xs sm:text-sm font-semibold text-[var(--muted-foreground)] btn-weighted cursor-pointer">Mức 9+</button>
               </div>
             </div>
 
-            <div class="pt-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <div class="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-4 flex flex-col justify-between gap-4">
-                <div class="flex items-start justify-between gap-4">
+            <!-- Skeleton while switching levels -->
+            <div id="matrixSkeleton" class="hidden pt-6 grid grid-cols-1 lg:grid-cols-3 gap-4" aria-hidden="true">
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-5 space-y-4"><div class="h-4 w-32 rounded bg-[var(--border)] skeleton-bar"></div><div class="h-24 w-full rounded-lg bg-[var(--border)] skeleton-bar"></div></div>
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-5 space-y-4"><div class="h-4 w-32 rounded bg-[var(--border)] skeleton-bar"></div><div class="h-24 w-full rounded-lg bg-[var(--border)] skeleton-bar"></div></div>
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-5 space-y-4"><div class="h-4 w-32 rounded bg-[var(--border)] skeleton-bar"></div><div class="h-24 w-full rounded-lg bg-[var(--border)] skeleton-bar"></div></div>
+            </div>
+
+            <!-- 3 Signature Aetherfield Dashboard Cards -->
+            <div id="matrixCards" class="pt-6 grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <!-- Card 1: Big KPI + Signature Acid-Yellow Visual Data Block -->
+              <div class="lg:col-span-4 rounded-xl border border-[var(--border)] bg-[var(--background)] p-5 flex flex-col justify-between gap-4">
+                <div class="flex items-start justify-between gap-3">
                   <div>
-                    <h2 id="matrixTitle" class="text-lg font-semibold text-[var(--foreground)]">Đề thi thử Toán THPT mức mục tiêu 7+</h2>
-                    <p id="matrixSubtitle" class="text-sm text-[var(--muted-foreground)] mt-1">Cân bằng 90 phút gồm 22 câu chuẩn cấu trúc GDPT 2018</p>
+                    <div class="text-xs font-medium text-[var(--muted-foreground)]">Thang điểm Bộ GD&amp;ĐT</div>
+                    <h2 id="matrixTitle" class="text-sm font-semibold text-[var(--foreground)] mt-0.5 leading-snug">Đề thi thử Toán mức 7+</h2>
                   </div>
-                  <span class="px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold font-mono-num text-[var(--foreground)] shrink-0">10,00 điểm</span>
+                  <span id="matrixTime" class="font-index text-xs text-[var(--muted-foreground)] shrink-0">18 giây</span>
                 </div>
-
-                <div id="matrixSkeleton" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3" aria-hidden="true">
-                  <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-2"><div class="h-3 w-20 rounded bg-[var(--border)] skeleton-bar"></div><div class="h-6 w-24 rounded bg-[var(--border)] skeleton-bar"></div><div class="h-3 w-full rounded bg-[var(--border)] skeleton-bar"></div></div>
-                  <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-2"><div class="h-3 w-20 rounded bg-[var(--border)] skeleton-bar"></div><div class="h-6 w-24 rounded bg-[var(--border)] skeleton-bar"></div><div class="h-3 w-full rounded bg-[var(--border)] skeleton-bar"></div></div>
-                  <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-2"><div class="h-3 w-20 rounded bg-[var(--border)] skeleton-bar"></div><div class="h-6 w-24 rounded bg-[var(--border)] skeleton-bar"></div><div class="h-3 w-full rounded bg-[var(--border)] skeleton-bar"></div></div>
-                </div>
-
-                <div id="matrixCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 flex flex-col gap-1">
-                    <span class="text-xs text-[var(--muted-foreground)]">Phần I · Trắc nghiệm</span>
-                    <span class="text-2xl font-bold font-mono-num text-[var(--foreground)]">12 câu</span>
-                    <span class="text-xs text-[var(--muted-foreground)] font-mono-num">0,25đ / câu · 3,00đ</span>
+                <div class="grid grid-cols-12 gap-3 items-end pt-1">
+                  <div class="col-span-5">
+                    <div class="text-3xl sm:text-4xl font-bold font-mono-num text-[var(--foreground)] leading-none">10,0</div>
+                    <div class="text-xs text-[var(--muted-foreground)] mt-1.5">22 câu · 90 phút</div>
                   </div>
-                  <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 flex flex-col gap-1">
-                    <span class="text-xs text-[var(--muted-foreground)]">Phần II · Đúng / Sai</span>
-                    <span class="text-2xl font-bold font-mono-num text-[var(--foreground)]">4 câu</span>
-                    <span class="text-xs text-[var(--muted-foreground)] font-mono-num">Lũy tiến · 4,00đ</span>
-                  </div>
-                  <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 flex flex-col gap-1">
-                    <span class="text-xs text-[var(--muted-foreground)]">Phần III · Trả lời ngắn</span>
-                    <span class="text-2xl font-bold font-mono-num text-[var(--foreground)]">6 câu</span>
-                    <span class="text-xs text-[var(--muted-foreground)] font-mono-num">0,50đ / câu · 3,00đ</span>
+                  <div class="col-span-7 af-acid rounded-lg p-3 space-y-1.5 text-xs font-semibold">
+                    <div class="flex items-center justify-between"><span>Phần I · TN</span><span class="font-mono-num">12 câu · 3đ</span></div>
+                    <div class="flex items-center justify-between"><span>Phần II · Đ/S</span><span class="font-mono-num">4 câu · 4đ</span></div>
+                    <div class="flex items-center justify-between"><span>Phần III · TLN</span><span class="font-mono-num">6 câu · 3đ</span></div>
                   </div>
                 </div>
+              </div>
 
-                <div class="space-y-2 pt-2 border-t border-[var(--border)]">
-                  <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-                    <span>Phân bổ nhận thức theo mục tiêu</span>
-                    <span id="matrixRatioLabel" class="font-mono-num text-[var(--foreground)] font-semibold">NB 32% · TH 36% · VD 23% · VDC 9%</span>
+              <!-- Card 2: Interactive Live MOET Progressive True/False Scorer (Aetherfield Telemetry + Asterisk Icon) -->
+              <div class="lg:col-span-4 rounded-xl border border-[var(--border)] bg-[var(--background)] p-5 flex flex-col justify-between gap-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-medium text-[var(--muted-foreground)]">Thử chấm lũy tiến Phần II</div>
+                    <div class="flex items-baseline gap-2 mt-1">
+                      <span id="tfScoreBadge" class="text-3xl font-bold font-mono-num text-[var(--foreground)] leading-none" aria-live="polite">0,50 điểm</span>
+                      <span class="text-xs font-semibold af-cobalt-text font-mono-num">Tự động</span>
+                    </div>
                   </div>
-                  <div class="w-full h-3 rounded-lg bg-[var(--card)] border border-[var(--border)] overflow-hidden flex" aria-label="Biểu đồ tỷ lệ nhận thức">
+                  <!-- Geometric 8-point asterisk (Aetherfield motif) -->
+                  <svg class="w-5 h-5 text-[var(--muted-foreground)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" />
+                  </svg>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5 pt-1" role="group" aria-label="Bốn ý đúng sai minh họa">
+                  <label class="flex items-center gap-2 px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--foreground)] cursor-pointer min-h-[38px]">
+                    <input type="checkbox" class="tf-item w-4 h-4 accent-[var(--primary)]" checked />
+                    <span>Ý a) Đồng biến</span>
+                  </label>
+                  <label class="flex items-center gap-2 px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--foreground)] cursor-pointer min-h-[38px]">
+                    <input type="checkbox" class="tf-item w-4 h-4 accent-[var(--primary)]" checked />
+                    <span>Ý b) Cực tiểu</span>
+                  </label>
+                  <label class="flex items-center gap-2 px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--foreground)] cursor-pointer min-h-[38px]">
+                    <input type="checkbox" class="tf-item w-4 h-4 accent-[var(--primary)]" checked />
+                    <span>Ý c) Tiệm cận</span>
+                  </label>
+                  <label class="flex items-center gap-2 px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-medium text-[var(--foreground)] cursor-pointer min-h-[38px]">
+                    <input type="checkbox" class="tf-item w-4 h-4 accent-[var(--primary)]" />
+                    <span>Ý d) Tham số m</span>
+                  </label>
+                </div>
+                <div id="tfBreakdown" class="text-xs text-[var(--muted-foreground)] font-mono-num">Đúng 3 / 4 ý theo quy chế Bộ GD&amp;ĐT</div>
+              </div>
+
+              <!-- Card 3: Insight Card with Acid-Yellow Pill Badge + Cognitive Distribution Bar -->
+              <div class="lg:col-span-4 rounded-xl border border-[var(--border)] bg-[var(--background)] p-5 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="matrixLevelPill" class="af-acid-pill">Mục tiêu 7+</span>
+                  <span class="text-xs font-semibold af-cobalt-text font-mono-num">+1,73đ / 7 tuần</span>
+                </div>
+                <div class="space-y-2">
+                  <div id="matrixRatioLabel" class="text-sm font-semibold font-mono-num text-[var(--foreground)]">NB 32% · TH 36% · VD 23% · VDC 9%</div>
+                  <div class="w-full h-3 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden flex" aria-label="Biểu đồ tỷ lệ nhận thức">
                     <div id="barNb" class="h-full bg-[var(--chart-1)]" style="width: 32%;"></div>
                     <div id="barTh" class="h-full bg-[var(--chart-2)]" style="width: 36%;"></div>
                     <div id="barVd" class="h-full bg-[var(--chart-3)]" style="width: 23%;"></div>
                     <div id="barVdc" class="h-full bg-[var(--chart-4)]" style="width: 9%;"></div>
                   </div>
-                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
-                    <span id="matrixTopics">Trọng tâm: Hàm số, Tích phân, Oxyz, Xác suất có điều kiện</span>
-                    <span id="matrixTime" class="font-mono-num text-[var(--foreground)]">Thời gian tạo: 18 giây</span>
-                  </div>
                 </div>
-              </div>
-
-              <div class="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-4 flex flex-col justify-between gap-4">
-                <div class="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 class="text-base font-semibold text-[var(--foreground)]">Thử thang chấm Đúng / Sai</h3>
-                    <p class="text-xs text-[var(--muted-foreground)] mt-1">Bấm chọn số ý làm đúng trong 1 câu Phần II</p>
-                  </div>
-                  <span id="tfScoreBadge" class="px-3 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold font-mono-num shrink-0" aria-live="polite">0,50 điểm</span>
-                </div>
-
-                <div class="space-y-2" role="group" aria-label="Bốn ý đúng sai minh họa">
-                  <label class="flex items-center justify-between gap-3 p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer min-h-[44px]">
-                    <span class="flex items-center gap-3 text-sm text-[var(--foreground)]"><input type="checkbox" class="tf-item w-4 h-4 accent-[var(--primary)]" checked /><span>a) Hàm số đồng biến trên (0; 2)</span></span>
-                    <span class="text-xs font-mono-num text-[var(--muted-foreground)]">Đúng</span>
-                  </label>
-                  <label class="flex items-center justify-between gap-3 p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer min-h-[44px]">
-                    <span class="flex items-center gap-3 text-sm text-[var(--foreground)]"><input type="checkbox" class="tf-item w-4 h-4 accent-[var(--primary)]" checked /><span>b) Giá trị cực tiểu bằng âm 4</span></span>
-                    <span class="text-xs font-mono-num text-[var(--muted-foreground)]">Đúng</span>
-                  </label>
-                  <label class="flex items-center justify-between gap-3 p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer min-h-[44px]">
-                    <span class="flex items-center gap-3 text-sm text-[var(--foreground)]"><input type="checkbox" class="tf-item w-4 h-4 accent-[var(--primary)]" checked /><span>c) Đồ thị có tiệm cận xiên y = x + 1</span></span>
-                    <span class="text-xs font-mono-num text-[var(--muted-foreground)]">Đúng</span>
-                  </label>
-                  <label class="flex items-center justify-between gap-3 p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer min-h-[44px]">
-                    <span class="flex items-center gap-3 text-sm text-[var(--foreground)]"><input type="checkbox" class="tf-item w-4 h-4 accent-[var(--primary)]" /><span>d) Có 3 giá trị nguyên m thỏa mãn</span></span>
-                    <span class="text-xs font-mono-num text-[var(--muted-foreground)]">Sai</span>
-                  </label>
-                </div>
-
-                <div class="pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-                  <span id="tfBreakdown">Đúng 3 / 4 ý theo quy chế Bộ GD&amp;ĐT</span>
-                  <span class="font-mono-num text-[var(--foreground)]">0,10 · 0,25 · 0,50 · 1,00</span>
-                </div>
+                <p id="matrixTopics" class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                  Trọng tâm: Hàm số, Tích phân, Oxyz, Xác suất có điều kiện
+                </p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- PROBLEM -> SOLUTION -->
-      <section id="van-de" class="section-anchor py-16 sm:py-24 px-4 border-t border-[var(--border)]">
+      <!-- SECTION 2: NUMBERED SPLIT FEATURE SHOWCASE (Aetherfield Slide 3: 001 - 004 + Sky Panel Floating Card) -->
+      <section id="tinh-nang" class="section-anchor py-20 sm:py-28 px-4 sm:px-6 bg-[var(--background)]">
         <div class="max-w-6xl mx-auto">
-          <div class="max-w-[680px] reveal-item">
-            <h2 class="text-2xl sm:text-4xl font-bold leading-[1.35] tracking-normal text-[var(--foreground)]">Cấu trúc thi tốt nghiệp mới làm cách soạn đề cũ tốn gấp ba thời gian</h2>
-            <p class="mt-4 text-base text-[var(--muted-foreground)]">Khi đề Toán chuyển sang 3 dạng thức 12–4–6 kèm thang lũy tiến, việc cắt dán Word thủ công và chấm phiếu giấy khiến giáo viên kẹt hàng giờ mỗi tuần, còn học sinh không biết mình mất điểm ở đâu.</p>
+          <div class="max-w-[640px] reveal-item">
+            <h2 class="text-3xl sm:text-4xl leading-[1.3] text-[var(--foreground)]">
+              <span class="font-editorial">Mọi công cụ tổ Toán cần</span>
+              <span class="font-bold"> để tạo đề, chấm bài và tăng điểm</span>
+            </h2>
           </div>
-          <div class="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-6 reveal-item">
-            <div class="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 flex flex-col gap-6">
-              <div class="flex items-center justify-between gap-3">
-                <h3 class="text-xl font-semibold text-[var(--foreground)]">Cách làm thủ công</h3>
-                <span class="px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold text-[var(--muted-foreground)]">Mất 6,5 giờ / tuần</span>
+
+          <div class="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <!-- Left 5 cols: Atmospheric Sky Panel with Floating White Insight Card -->
+            <div class="lg:col-span-5 af-sky-panel rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 min-h-[380px] border border-[var(--border)] reveal-item">
+              <div class="flex items-center justify-between text-xs font-medium text-[#111317]/75">
+                <span class="font-index uppercase tracking-wider">Lớp 12A1 · Toán THPT</span>
+                <span class="af-acid-pill">Luyện câu tương tự</span>
               </div>
-              <ul class="space-y-4 text-sm text-[var(--muted-foreground)]">
-                <li class="flex items-start gap-3"><svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="var(--error)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg><span><strong class="text-[var(--foreground)] font-semibold">Soạn ma trận 5+, 7+, 9+ rời rạc:</strong> Phải lọc từng câu trong hàng chục file Word, dễ lệch tỷ lệ nhận thức và trùng câu giữa các lớp.</span></li>
-                <li class="flex items-start gap-3"><svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="var(--error)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg><span><strong class="text-[var(--foreground)] font-semibold">Chấm Phần II dễ nhầm thang lũy tiến:</strong> Mất trung bình 42 phút cho một lớp 45 em để quy đổi 0,10, 0,25, 0,50 và 1,00 điểm.</span></li>
-                <li class="flex items-start gap-3"><svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="var(--error)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg><span><strong class="text-[var(--foreground)] font-semibold">Học sinh sai lặp lại cùng một dạng:</strong> Chữa xong đề cũ nhưng không có câu tương tự cùng mức độ để kiểm chứng đã hiểu thật hay chưa.</span></li>
-              </ul>
+
+              <!-- Floating Pure-White Elevated Card -->
+              <div class="af-card p-5 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <div class="text-xs text-[var(--muted-foreground)]">Hồ sơ lỗi sai · Trần Quốc An</div>
+                    <div class="text-lg font-bold text-[var(--foreground)] mt-0.5 font-mono-num">6,42 → 8,15 điểm</div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-[4px] bg-[var(--content)] text-xs font-semibold af-cobalt-text font-mono-num">+26,9%</span>
+                </div>
+
+                <div class="space-y-2.5 pt-2 border-t border-[var(--border)]">
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-xs"><span class="font-medium text-[var(--foreground)]">Ứng dụng đạo hàm &amp; Hàm số</span><span class="font-mono-num font-semibold text-[var(--foreground)]">84,2%</span></div>
+                    <div class="w-full h-2 rounded-full bg-[var(--content)] overflow-hidden"><div class="h-full rounded-full bg-[#2563EB]" style="width: 84.2%;"></div></div>
+                  </div>
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-xs"><span class="font-medium text-[var(--foreground)]">Nguyên hàm &amp; Tích phân</span><span class="font-mono-num font-semibold text-[var(--foreground)]">78,5%</span></div>
+                    <div class="w-full h-2 rounded-full bg-[var(--content)] overflow-hidden"><div class="h-full rounded-full bg-[#0D9488]" style="width: 78.5%;"></div></div>
+                  </div>
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-xs"><span class="font-medium text-[var(--foreground)]">Xác suất có điều kiện &amp; Bayes</span><span class="font-mono-num font-semibold text-[var(--warning)]">58,6% · Cần ôn</span></div>
+                    <div class="w-full h-2 rounded-full bg-[var(--content)] overflow-hidden"><div class="h-full rounded-full bg-[#D97706]" style="width: 58.6%;"></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="text-xs text-[#111317]/80 font-medium">
+                Tự động chọn câu mới cùng chuyên đề và cùng độ khó 5+ / 7+ / 9+.
+              </div>
             </div>
 
-            <div class="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 flex flex-col justify-between gap-6">
-              <div class="flex items-center justify-between gap-3">
-                <h3 class="text-xl font-semibold text-[var(--foreground)]">Với ToánThi 12–4–6</h3>
-                <span class="px-3 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Hoàn tất trong 18 giây</span>
+            <!-- Right 7 cols: Clean Hairline Numbered List 001 - 004 -->
+            <div class="lg:col-span-7 flex flex-col reveal-item">
+              <div class="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+                <div class="py-5 flex items-start justify-between gap-4">
+                  <div class="space-y-1.5">
+                    <h3 class="text-lg font-semibold text-[var(--foreground)]">Sinh đề 12–4–6 theo mục tiêu 5+, 7+, 9+</h3>
+                    <p class="text-sm text-[var(--muted-foreground)]">Bốc đủ 12 câu trắc nghiệm, 4 câu đúng sai và 6 câu trả lời ngắn hoặc đề theo 1 chuyên đề chọn lọc trong 18 giây, chống trùng lặp tự động.</p>
+                  </div>
+                  <span class="font-index text-xs text-[var(--muted-foreground)] pt-1 shrink-0">001</span>
+                </div>
+
+                <div class="py-5 flex items-start justify-between gap-4">
+                  <div class="space-y-1.5">
+                    <h3 class="text-lg font-semibold text-[var(--foreground)]">Chấm chuẩn thang lũy tiến Bộ GD&amp;ĐT</h3>
+                    <p class="text-sm text-[var(--muted-foreground)]">Quy đổi chính xác Phần II (0,10 / 0,25 / 0,50 / 1,00 điểm) và chấp nhận cả dấu phẩy lẫn dấu chấm ở Phần III chỉ trong 0,4 giây.</p>
+                  </div>
+                  <span class="font-index text-xs text-[var(--muted-foreground)] pt-1 shrink-0">002</span>
+                </div>
+
+                <div class="py-5 flex items-start justify-between gap-4">
+                  <div class="space-y-1.5">
+                    <h3 class="text-lg font-semibold text-[var(--foreground)]">Nhập đề từ Word, LaTeX <code translate="no">ex_test</code> và 5 nguồn web</h3>
+                    <p class="text-sm text-[var(--muted-foreground)]">Tận dụng trọn vẹn kho đề cá nhân của giáo viên, giữ nguyên công thức phân số, căn thức, tích phân và bổ sung câu mới có kiểm duyệt.</p>
+                  </div>
+                  <span class="font-index text-xs text-[var(--muted-foreground)] pt-1 shrink-0">003</span>
+                </div>
+
+                <div class="py-5 flex items-start justify-between gap-4">
+                  <div class="space-y-1.5">
+                    <h3 class="text-lg font-semibold text-[var(--foreground)]">Sinh đề luyện lại lỗi sai bằng câu tương tự 3 tầng</h3>
+                    <p class="text-sm text-[var(--muted-foreground)]">Mỗi học sinh nhận bộ câu mới cùng chuyên đề và cùng mức nhận thức với các câu vừa làm sai, giảm 76% lỗi sai lặp lại.</p>
+                  </div>
+                  <span class="font-index text-xs text-[var(--muted-foreground)] pt-1 shrink-0">004</span>
+                </div>
               </div>
-              <ul class="space-y-4 text-sm text-[var(--muted-foreground)]">
-                <li class="flex items-start gap-3"><svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg><span><strong class="text-[var(--foreground)] font-semibold">Tự bốc đúng 12–4–6 theo mục tiêu 5+, 7+, 9+:</strong> Chọn chuyên đề hoặc đề tổng hợp, hệ thống cân bằng đủ 4 mức nhận thức và chống trùng lặp tự động.</span></li>
-                <li class="flex items-start gap-3"><svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg><span><strong class="text-[var(--foreground)] font-semibold">Chấm tức thì trong 0,4 giây theo chuẩn Bộ GD&amp;ĐT:</strong> Tách rõ điểm từng phần I, II, III và thống kê tỷ lệ sai của từng ý a, b, c, d trên cả lớp.</span></li>
-                <li class="flex items-start gap-3"><svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg><span><strong class="text-[var(--foreground)] font-semibold">Sinh đề luyện lại câu tương tự theo hồ sơ lỗi sai:</strong> Mỗi học sinh nhận ngay bộ câu cùng chuyên đề và cùng độ khó để khóa lỗ hổng trước kỳ thi thật.</span></li>
-              </ul>
-              <div class="pt-4 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--muted-foreground)]">
-                <span>Tương thích ngân hàng Word (.docx), LaTeX <code translate="no">ex_test</code> và PDF có sẵn của giáo viên</span>
-                <button type="button" data-launch-app="teacher-exams" class="text-sm font-semibold text-[var(--foreground)] underline underline-offset-4 btn-weighted cursor-pointer">
-                  Mở thẳng trình tạo đề 12–4–6
+
+              <div class="pt-6">
+                <button type="button" data-launch-app="teacher-exams" class="af-btn-primary">
+                  <span class="af-dot" aria-hidden="true"></span>
+                  <span>Mở trình tạo đề 12–4–6</span>
                 </button>
               </div>
             </div>
@@ -563,285 +721,324 @@
         </div>
       </section>
 
-      <!-- 4 OUTCOME-DRIVEN BENEFITS (Bento Layout) -->
-      <section id="loi-ich" class="section-anchor py-16 sm:py-24 px-4 border-t border-[var(--border)]">
+      <!-- SECTION 3: WARM SAND / OATMEAL VALUE BAND (Aetherfield Slide 2: "Built for clarity / Designed for action") -->
+      <section id="gia-tri" class="section-anchor af-sand-band py-20 sm:py-28 px-4 sm:px-6 border-y border-[var(--border)]">
         <div class="max-w-6xl mx-auto">
-          <div class="max-w-[680px] reveal-item">
-            <h2 class="text-2xl sm:text-4xl font-bold leading-[1.35] tracking-normal text-[var(--foreground)]">Mọi công cụ cần thiết để tăng điểm Toán lớp 12 một cách đo lường được</h2>
-            <p class="mt-4 text-base text-[var(--muted-foreground)]">Tập trung duy nhất vào môn Toán THPT chương trình 2018, tối ưu từ khâu nhập đề đến lúc học sinh xử lý dứt điểm câu sai.</p>
+          <div class="max-w-[640px] mx-auto text-center reveal-item">
+            <h2 class="text-3xl sm:text-4xl leading-[1.3] text-[var(--foreground)]">
+              <span class="font-editorial block">Rõ ràng từng chuyên đề.</span>
+              <span class="font-bold block mt-1">Đo lường bằng điểm số.</span>
+            </h2>
+            <p class="mt-4 text-base text-[var(--muted-foreground)]">
+              Thay thế cách soạn Word rời rạc và chấm tay hàng giờ bằng một quy trình thống nhất cho cả giáo viên và học sinh lớp 12.
+            </p>
           </div>
-          <div class="mt-12 grid grid-cols-1 md:grid-cols-12 gap-6">
-            <article class="md:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 flex flex-col justify-between gap-6 card-hover reveal-item">
-              <div class="space-y-3">
-                <div class="w-10 h-10 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-center justify-center text-[var(--foreground)]" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
-                </div>
-                <h3 class="text-xl font-semibold text-[var(--foreground)]">Chấm chuẩn thang lũy tiến Bộ GD&amp;ĐT trong 0,4 giây</h3>
-                <p class="text-sm text-[var(--muted-foreground)]">Hỗ trợ đủ 3 phần: 12 câu nhiều lựa chọn (3,0 điểm), 4 câu đúng sai lũy tiến 0,10 / 0,25 / 0,50 / 1,00 (4,0 điểm) và 6 câu trả lời ngắn chấp nhận cả dấu phẩy lẫn dấu chấm thập phân (3,0 điểm).</p>
-              </div>
-              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-4 grid grid-cols-3 gap-3 text-center">
-                <div><div class="text-xl font-bold font-mono-num text-[var(--foreground)]">0,25đ</div><div class="text-xs text-[var(--muted-foreground)] mt-1">Mỗi câu Phần I</div></div>
-                <div><div class="text-xl font-bold font-mono-num text-[var(--foreground)]">1,00đ</div><div class="text-xs text-[var(--muted-foreground)] mt-1">Đủ 4 ý Phần II</div></div>
-                <div><div class="text-xl font-bold font-mono-num text-[var(--foreground)]">0,50đ</div><div class="text-xs text-[var(--muted-foreground)] mt-1">Mỗi câu Phần III</div></div>
-              </div>
-            </article>
 
-            <article class="md:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 flex flex-col justify-between gap-6 card-hover reveal-item">
-              <div class="space-y-3">
-                <div class="w-10 h-10 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-center justify-center text-[var(--foreground)]" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 3v6h-6" /></svg>
-                </div>
-                <h3 class="text-xl font-semibold text-[var(--foreground)]">Giảm 76% lỗi lặp lại nhờ sinh câu tương tự 3 tầng</h3>
-                <p class="text-sm text-[var(--muted-foreground)]">Thay vì bắt học sinh làm lại câu đã thuộc đáp án, hệ thống ưu tiên bốc câu mới cùng chuyên đề, cùng mức nhận thức và cùng định dạng câu hỏi.</p>
-              </div>
-              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-4 space-y-2 text-xs">
-                <div class="flex items-center justify-between"><span class="text-[var(--muted-foreground)]">Tầng 1 · Cùng dạng + cùng mức</span><span class="font-mono-num font-semibold text-[var(--foreground)]">Ưu tiên 1</span></div>
-                <div class="flex items-center justify-between"><span class="text-[var(--muted-foreground)]">Tầng 2 · Cùng chuyên đề + cận mức</span><span class="font-mono-num font-semibold text-[var(--foreground)]">Ưu tiên 2</span></div>
-                <div class="flex items-center justify-between"><span class="text-[var(--muted-foreground)]">Tầng 3 · Biến thể số liệu tự sinh</span><span class="font-mono-num font-semibold text-[var(--foreground)]">Dự phòng</span></div>
-              </div>
-            </article>
-
-            <article class="md:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 flex flex-col justify-between gap-6 card-hover reveal-item">
-              <div class="space-y-3">
-                <div class="w-10 h-10 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-center justify-center text-[var(--foreground)]" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M12 18v-6" /><path d="M9 15l3-3 3 3" /></svg>
-                </div>
-                <h3 class="text-xl font-semibold text-[var(--foreground)]">Nhập đề từ Word, LaTeX và 5 nguồn web Toán trong 24 giây</h3>
-                <p class="text-sm text-[var(--muted-foreground)]">Tận dụng trọn vẹn kho đề cá nhân của giáo viên và thu thập câu hỏi mới từ 5 kho Toán THPT Việt Nam chuẩn hóa theo chuyên đề.</p>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <span class="px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-mono-num text-[var(--foreground)]">.docx</span>
-                <span class="px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-mono-num text-[var(--foreground)]" translate="no">ex_test .tex</span>
-                <span class="px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-mono-num text-[var(--foreground)]">.pdf</span>
-                <span class="px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-mono-num text-[var(--foreground)]">5 nguồn web</span>
-              </div>
-            </article>
-
-            <article class="md:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 flex flex-col justify-between gap-6 card-hover reveal-item">
-              <div class="space-y-3">
-                <div class="w-10 h-10 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-center justify-center text-[var(--foreground)]" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="M7 14l4-4 4 3 5-6" /></svg>
-                </div>
-                <h3 class="text-xl font-semibold text-[var(--foreground)]">Theo dõi tiến độ cả lớp 45 học sinh và từng chuyên đề trên một màn hình</h3>
-                <p class="text-sm text-[var(--muted-foreground)]">Cấp tài khoản cho học sinh theo danh sách lớp chỉ trong một lần dán tên. Giáo viên thấy ngay chuyên đề nào cả lớp yếu, còn học sinh tự theo dõi biểu đồ điểm qua từng đề.</p>
-              </div>
-              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-4 space-y-3">
-                <div class="flex items-center justify-between text-xs"><span class="text-[var(--foreground)] font-semibold">Ứng dụng đạo hàm &amp; Khảo sát hàm số</span><span class="font-mono-num text-[var(--success)] font-semibold">84,2% đúng</span></div>
-                <div class="w-full h-2 rounded-full bg-[var(--card)] overflow-hidden"><div class="h-full bg-[var(--success)] rounded-full" style="width: 84.2%;"></div></div>
-                <div class="flex items-center justify-between text-xs"><span class="text-[var(--foreground)] font-semibold">Xác suất có điều kiện &amp; Bayes</span><span class="font-mono-num text-[var(--warning)] font-semibold">58,6% đúng · Gợi ý ôn lại</span></div>
-                <div class="w-full h-2 rounded-full bg-[var(--card)] overflow-hidden"><div class="h-full bg-[var(--warning)] rounded-full" style="width: 58.6%;"></div></div>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- HOW IT WORKS (3 STEPS) -->
-      <section id="quy-trinh" class="section-anchor py-16 sm:py-24 px-4 border-t border-[var(--border)]">
-        <div class="max-w-6xl mx-auto">
-          <div class="max-w-[680px] reveal-item">
-            <h2 class="text-2xl sm:text-4xl font-bold leading-[1.35] tracking-normal text-[var(--foreground)]">Từ kho câu hỏi rời rạc đến lớp học luyện đề cá nhân hóa trong 3 bước</h2>
-            <p class="mt-4 text-base text-[var(--muted-foreground)]">Không cần cài đặt phần mềm phức tạp hay học cú pháp mới. Một giáo viên có thể triển khai cho cả lớp 12 trong vòng 10 phút đầu tiên.</p>
-          </div>
           <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 flex flex-col justify-between gap-6 reveal-item">
+            <article class="af-card p-6 sm:p-7 flex flex-col justify-between gap-6 card-hover reveal-item">
               <div class="space-y-4">
-                <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono-num text-sm font-semibold text-[var(--foreground)]">01</span>
-                <h3 class="text-xl font-semibold text-[var(--foreground)]">Chọn ma trận 5+, 7+, 9+ hoặc nạp đề sẵn có</h3>
-                <p class="text-sm text-[var(--muted-foreground)]">Chọn đề thi thử đủ 22 câu 12–4–6 hoặc đề luyện 1 chuyên đề trọng tâm. Tải thêm câu hỏi từ Word, LaTeX <code translate="no">ex_test</code> hoặc đồng bộ nguồn Toán THPT trực tiếp.</p>
+                <div class="w-10 h-10 rounded-[6px] border border-[var(--border)] bg-[var(--background)] flex items-center justify-center text-[var(--foreground)]" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                </div>
+                <h3 class="text-xl font-semibold text-[var(--foreground)]">Tiết kiệm 6,5 giờ mỗi tuần</h3>
+                <p class="text-sm text-[var(--muted-foreground)]">Không còn mất 42 phút chấm tay Phần II cho mỗi lớp 45 em hay cắt dán lại đề từ hàng chục file Word cũ.</p>
               </div>
-              <p class="text-xs font-mono-num text-[var(--muted-foreground)] pt-4 border-t border-[var(--border)]">Thời gian trung bình: 18 giây / đề</p>
+              <div class="pt-4 border-t border-[var(--border)] flex items-center justify-between text-xs font-mono-num text-[var(--muted-foreground)]">
+                <span>Soạn &amp; chấm tự động</span>
+                <span class="font-semibold text-[var(--foreground)]">0,4 giây / bài</span>
+              </div>
+            </article>
+
+            <article class="af-card p-6 sm:p-7 flex flex-col justify-between gap-6 card-hover reveal-item">
+              <div class="space-y-4">
+                <div class="w-10 h-10 rounded-[6px] border border-[var(--border)] bg-[var(--background)] flex items-center justify-center text-[var(--foreground)]" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8" /><path d="M17 7h4v4" /></svg>
+                </div>
+                <h3 class="text-xl font-semibold text-[var(--foreground)]">Tăng trung bình +1,73 điểm</h3>
+                <p class="text-sm text-[var(--muted-foreground)]">Học sinh tập trung vá đúng những chuyên đề còn yếu qua đề câu tương tự thay vì làm lan man các câu đã thuộc.</p>
+              </div>
+              <div class="pt-4 border-t border-[var(--border)] flex items-center justify-between text-xs font-mono-num text-[var(--muted-foreground)]">
+                <span>Sau 7 tuần ôn tập</span>
+                <span class="font-semibold af-cobalt-text">-76% lỗi lặp lại</span>
+              </div>
+            </article>
+
+            <article class="af-card p-6 sm:p-7 flex flex-col justify-between gap-6 card-hover reveal-item">
+              <div class="space-y-4">
+                <div class="w-10 h-10 rounded-[6px] border border-[var(--border)] bg-[var(--background)] flex items-center justify-center text-[var(--foreground)]" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                </div>
+                <h3 class="text-xl font-semibold text-[var(--foreground)]">Cấp tài khoản lớp trong 60 giây</h3>
+                <p class="text-sm text-[var(--muted-foreground)]">Tạo tài khoản cho toàn bộ danh sách lớp một lượt, theo dõi điểm từng em và in đề A4 kèm đáp án bất kỳ lúc nào.</p>
+              </div>
+              <div class="pt-4 border-t border-[var(--border)] flex items-center justify-between text-xs font-mono-num text-[var(--muted-foreground)]">
+                <span>Dữ liệu thuộc về giáo viên</span>
+                <span class="font-semibold text-[var(--foreground)]">Xuất A4 / JSON</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: 3-STEP WORKFLOW (Editorial Row Style) -->
+      <section id="quy-trinh" class="section-anchor py-20 sm:py-28 px-4 sm:px-6 bg-[var(--background)]">
+        <div class="max-w-6xl mx-auto">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 reveal-item">
+            <div class="max-w-[600px]">
+              <h2 class="text-3xl sm:text-4xl leading-[1.3] text-[var(--foreground)]">
+                <span class="font-editorial">Triển khai cho cả lớp 12</span>
+                <span class="font-bold"> chỉ trong 3 bước gọn nhẹ</span>
+              </h2>
             </div>
-            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 flex flex-col justify-between gap-6 reveal-item">
+            <p class="text-sm text-[var(--muted-foreground)] max-w-sm">
+              Không cần cài đặt phức tạp. Giáo viên và học sinh mở trình duyệt là sử dụng ngay trên máy tính lẫn điện thoại.
+            </p>
+          </div>
+
+          <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="af-card p-6 flex flex-col justify-between gap-6 reveal-item">
               <div class="space-y-4">
-                <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono-num text-sm font-semibold text-[var(--foreground)]">02</span>
-                <h3 class="text-xl font-semibold text-[var(--foreground)]">Cấp tài khoản lớp và giao đề hẹn giờ</h3>
-                <p class="text-sm text-[var(--muted-foreground)]">Tạo tài khoản cho toàn bộ danh sách lớp trong một lượt. Học sinh đăng nhập làm bài trên máy tính hoặc điện thoại với đồng hồ đếm ngược 90 phút và thanh chuyển câu nhanh.</p>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-[4px] af-acid font-index text-xs font-bold">BƯỚC 01</span>
+                <h3 class="text-lg font-semibold text-[var(--foreground)]">Chọn ma trận 5+, 7+, 9+ hoặc tải file đề sẵn có</h3>
+                <p class="text-sm text-[var(--muted-foreground)]">Sinh đề tổng hợp 12–4–6 hoặc đề theo chuyên đề; nhập trực tiếp ngân hàng Word, LaTeX <code translate="no">ex_test</code> hay đồng bộ 5 nguồn web Toán.</p>
               </div>
-              <p class="text-xs font-mono-num text-[var(--muted-foreground)] pt-4 border-t border-[var(--border)]">Hỗ trợ đồng thời máy tính và di động</p>
+              <div class="pt-3 border-t border-[var(--border)] font-index text-xs text-[var(--muted-foreground)]">Trung bình 18 giây / đề</div>
             </div>
-            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 flex flex-col justify-between gap-6 reveal-item">
+
+            <div class="af-card p-6 flex flex-col justify-between gap-6 reveal-item">
               <div class="space-y-4">
-                <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono-num text-sm font-semibold text-[var(--foreground)]">03</span>
-                <h3 class="text-xl font-semibold text-[var(--foreground)]">Chấm điểm tức thì và sinh đề vá lỗi sai</h3>
-                <p class="text-sm text-[var(--muted-foreground)]">Ngay sau khi nộp bài, học sinh xem lời giải chi tiết từng ý và bấm một nút để nhận bộ câu tương tự ở đúng chuyên đề và mức độ vừa làm sai.</p>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-[4px] af-acid font-index text-xs font-bold">BƯỚC 02</span>
+                <h3 class="text-lg font-semibold text-[var(--foreground)]">Cấp tài khoản lớp và giao bài hẹn giờ 90 phút</h3>
+                <p class="text-sm text-[var(--muted-foreground)]">Học sinh đăng nhập làm bài với đồng hồ đếm ngược, phiếu chuyển câu nhanh và lưu bài tự động liên tục trên trình duyệt.</p>
               </div>
-              <p class="text-xs font-mono-num text-[var(--muted-foreground)] pt-4 border-t border-[var(--border)]">Tự cập nhật biểu đồ tiến bộ theo tuần</p>
+              <div class="pt-3 border-t border-[var(--border)] font-index text-xs text-[var(--muted-foreground)]">Tương thích máy tính &amp; di động</div>
+            </div>
+
+            <div class="af-card p-6 flex flex-col justify-between gap-6 reveal-item">
+              <div class="space-y-4">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-[4px] af-acid font-index text-xs font-bold">BƯỚC 03</span>
+                <h3 class="text-lg font-semibold text-[var(--foreground)]">Chấm điểm lũy tiến và phát đề vá lỗi sai</h3>
+                <p class="text-sm text-[var(--muted-foreground)]">Xem điểm tách biệt từng phần I, II, III, lời giải chi tiết và bấm một nút để sinh đề luyện lại câu tương tự theo từng học sinh.</p>
+              </div>
+              <div class="pt-3 border-t border-[var(--border)] font-index text-xs text-[var(--muted-foreground)]">Cập nhật tiến độ tự động</div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- MANDATORY TAGLINE REVEAL SECTION (B11) -->
-      <section id="tagline-reveal" aria-label="Thông điệp cốt lõi" class="py-24 sm:py-32 px-4 border-t border-[var(--border)]">
+      <!-- SECTION 5: MANDATORY TAGLINE REVEAL (Editorial Statement Band) -->
+      <section id="tagline-reveal" aria-label="Thông điệp cốt lõi" class="py-24 sm:py-32 px-4 sm:px-6 border-t border-[var(--border)] bg-[var(--background)]">
         <div class="max-w-6xl mx-auto">
-          <p id="taglineText" class="max-w-[680px] mx-auto text-center text-2xl sm:text-4xl font-semibold leading-[1.48] tracking-normal text-[var(--foreground)]">
+          <p id="taglineText" class="font-editorial max-w-[740px] mx-auto text-center text-2xl sm:text-4xl leading-[1.48] tracking-normal text-[var(--foreground)]">
             Điểm số không tăng nhờ làm thật nhiều đề giống nhau. Điểm số tăng khi từng lỗi sai hôm nay được luyện lại bằng đúng dạng bài tương tự trước ngày thi thật.
           </p>
         </div>
       </section>
 
-      <!-- SOCIAL PROOF -->
-      <section id="ket-qua" class="section-anchor py-16 sm:py-24 px-4 border-t border-[var(--border)]">
-        <div class="max-w-6xl mx-auto">
+      <!-- SECTION 6: COBALT EDITORIAL SPOTLIGHT & SOCIAL PROOF (Aetherfield Slide 2/4 Duotone Motif) -->
+      <section id="ket-qua" class="section-anchor py-20 sm:py-28 px-4 sm:px-6 border-t border-[var(--border)] bg-[var(--background)]">
+        <div class="max-w-6xl mx-auto space-y-10">
           <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 reveal-item">
-            <div class="max-w-[680px]">
-              <h2 class="text-2xl sm:text-4xl font-bold leading-[1.35] tracking-normal text-[var(--foreground)]">Kết quả đo được tại các lớp 12 ôn thi tốt nghiệp</h2>
-              <p class="mt-4 text-base text-[var(--muted-foreground)]">Dữ liệu tổng hợp từ các tổ Toán THPT sử dụng ToánThi 12–4–6 xuyên suốt 7 tuần ôn tập giai đoạn nước rút.</p>
+            <div class="max-w-[620px]">
+              <h2 class="text-3xl sm:text-4xl leading-[1.3] text-[var(--foreground)]">
+                <span class="font-editorial">Kết quả thực tế</span>
+                <span class="font-bold"> tại các lớp 12 ôn thi tốt nghiệp</span>
+              </h2>
             </div>
-            <div class="grid grid-cols-3 gap-4 shrink-0">
-              <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"><div class="text-2xl font-bold font-mono-num text-[var(--foreground)]">+1,73</div><div class="text-xs text-[var(--muted-foreground)] mt-1">Điểm TB tăng sau 7 tuần</div></div>
-              <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"><div class="text-2xl font-bold font-mono-num text-[var(--foreground)]">6,5 giờ</div><div class="text-xs text-[var(--muted-foreground)] mt-1">Tiết kiệm mỗi tuần / GV</div></div>
-              <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"><div class="text-2xl font-bold font-mono-num text-[var(--foreground)]">94,6%</div><div class="text-xs text-[var(--muted-foreground)] mt-1">HS hoàn thành đề sửa sai</div></div>
+            <div class="grid grid-cols-3 gap-3 shrink-0">
+              <div class="af-card px-4 py-3"><div class="text-xl sm:text-2xl font-bold font-mono-num text-[var(--foreground)]">+1,73</div><div class="text-xs text-[var(--muted-foreground)] mt-0.5">Điểm TB tăng</div></div>
+              <div class="af-card px-4 py-3"><div class="text-xl sm:text-2xl font-bold font-mono-num text-[var(--foreground)]">6,5 giờ</div><div class="text-xs text-[var(--muted-foreground)] mt-0.5">Tiết kiệm / tuần</div></div>
+              <div class="af-card px-4 py-3"><div class="text-xl sm:text-2xl font-bold font-mono-num text-[var(--foreground)]">94,6%</div><div class="text-xs text-[var(--muted-foreground)] mt-0.5">Hoàn thành ôn sai</div></div>
             </div>
           </div>
 
-          <div class="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <figure class="lg:col-span-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 flex flex-col justify-between gap-6 reveal-item">
-              <blockquote class="text-base sm:text-lg text-[var(--foreground)] leading-relaxed">“Trước đây mỗi tuần tổ tôi mất gần trọn buổi chiều thứ Bảy chỉ để lọc đề 12–4–6 và cộng điểm 4 ý đúng sai cho ba lớp 12. Từ khi chuyển sang ToánThi, tôi tải thẳng file LaTeX ex_test lên là xong đề trong chưa tới một phút, còn điểm trung bình lớp 12A1 tăng từ 6,42 lên 8,15 sau bảy đề luyện.”</blockquote>
-              <figcaption class="pt-4 border-t border-[var(--border)] flex items-center justify-between gap-4">
-                <div><div class="text-sm font-semibold text-[var(--foreground)]">Thầy Nguyễn Minh Quân</div><div class="text-xs text-[var(--muted-foreground)]">Tổ trưởng môn Toán · THPT Lê Quý Đôn, TP. Hồ Chí Minh</div></div>
-                <span class="px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-mono-num font-semibold text-[var(--foreground)] shrink-0">6,42 → 8,15đ</span>
+          <!-- Cobalt Spotlight Case Study + 2 Supporting Testimonials -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <figure class="lg:col-span-7 af-cobalt-panel rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 reveal-item">
+              <div class="flex items-center justify-between gap-3">
+                <span class="af-acid-pill">Câu chuyện triển khai · 7 tuần</span>
+                <span class="font-index text-xs text-white/80">6,42 → 8,15 ĐIỂM</span>
+              </div>
+              <blockquote class="font-editorial text-xl sm:text-2xl leading-[1.5] text-white">
+                “Trước đây tổ tôi mất gần trọn buổi chiều thứ Bảy chỉ để lọc đề 12–4–6 và cộng điểm 4 ý đúng sai cho ba lớp 12. Sang ToánThi, tôi tải thẳng file LaTeX ex_test lên là xong đề trong chưa tới một phút, còn điểm trung bình lớp 12A1 tăng từ 6,42 lên 8,15.”
+              </blockquote>
+              <figcaption class="pt-4 border-t border-white/20 flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-sm font-semibold text-white">Thầy Nguyễn Minh Quân</div>
+                  <div class="text-xs text-white/80">Tổ trưởng môn Toán · THPT Lê Quý Đôn, TP. Hồ Chí Minh</div>
+                </div>
+                <span class="w-10 h-10 rounded-full bg-white/15 border border-white/25 flex items-center justify-center text-xs font-bold text-white shrink-0" aria-hidden="true">MQ</span>
               </figcaption>
             </figure>
-            <figure class="lg:col-span-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 flex flex-col justify-between gap-6 reveal-item">
-              <blockquote class="text-sm text-[var(--muted-foreground)] leading-relaxed">“Điểm tôi thích nhất là phần phân loại 5+, 7+, 9+. Nhóm học sinh trung bình làm đề 5+ không bị nản, còn nhóm thi khối A có đề 9+ luyện riêng mà tôi chỉ cần quản lý trên cùng một bảng lớp.”</blockquote>
-              <figcaption class="pt-4 border-t border-[var(--border)]"><div class="text-sm font-semibold text-[var(--foreground)]">Cô Trần Thị Thu Hà</div><div class="text-xs text-[var(--muted-foreground)]">Giáo viên Toán 12 · THPT Chu Văn An, Hà Nội</div></figcaption>
-            </figure>
-            <figure class="lg:col-span-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 flex flex-col justify-between gap-6 reveal-item">
-              <blockquote class="text-sm text-[var(--muted-foreground)] leading-relaxed">“Mình hay mất điểm oan ở Phần II vì sai đúng một ý d. Nộp bài xong bấm luyện lại lỗi sai, hệ thống ra luôn 5 câu đúng sai tương tự phần Xác suất có điều kiện nên hai tuần sau không còn mắc lại lỗi cũ.”</blockquote>
-              <figcaption class="pt-4 border-t border-[var(--border)]"><div class="text-sm font-semibold text-[var(--foreground)]">Phạm Gia Huy</div><div class="text-xs text-[var(--muted-foreground)]">Học sinh lớp 12A3 · THPT Phan Châu Trinh, Đà Nẵng</div></figcaption>
-            </figure>
+
+            <div class="lg:col-span-5 flex flex-col gap-6">
+              <figure class="af-card p-6 flex-1 flex flex-col justify-between gap-4 reveal-item">
+                <blockquote class="text-sm text-[var(--foreground)] leading-relaxed">
+                  “Điểm tôi thích nhất là phần phân loại 5+, 7+, 9+. Nhóm học sinh trung bình làm đề 5+ không bị nản, còn nhóm thi khối A có đề 9+ luyện riêng trên cùng một bảng quản lý lớp.”
+                </blockquote>
+                <figcaption class="pt-3 border-t border-[var(--border)]">
+                  <div class="text-sm font-semibold text-[var(--foreground)]">Cô Trần Thị Thu Hà</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Giáo viên Toán 12 · THPT Chu Văn An, Hà Nội</div>
+                </figcaption>
+              </figure>
+
+              <figure class="af-card p-6 flex-1 flex flex-col justify-between gap-4 reveal-item">
+                <blockquote class="text-sm text-[var(--foreground)] leading-relaxed">
+                  “Mình hay mất điểm oan ở Phần II vì sai đúng một ý d. Nộp bài xong bấm luyện lại lỗi sai, hệ thống ra luôn 5 câu đúng sai tương tự phần Xác suất có điều kiện nên hai tuần sau không còn mắc lại lỗi cũ.”
+                </blockquote>
+                <figcaption class="pt-3 border-t border-[var(--border)]">
+                  <div class="text-sm font-semibold text-[var(--foreground)]">Phạm Gia Huy</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Học sinh lớp 12A3 · THPT Phan Châu Trinh, Đà Nẵng</div>
+                </figcaption>
+              </figure>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- FAQ (8 Q&As) -->
-      <section id="hoi-dap" class="section-anchor py-16 sm:py-24 px-4 border-t border-[var(--border)]">
-        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div class="lg:col-span-4 reveal-item">
-            <h2 class="text-2xl sm:text-4xl font-bold leading-[1.35] tracking-normal text-[var(--foreground)]">Câu hỏi thường gặp</h2>
-            <p class="mt-4 text-sm text-[var(--muted-foreground)]">Giải đáp rõ ràng về cấu trúc 12–4–6, nhập kho đề cá nhân, bảo mật dữ liệu lớp học và gói sử dụng cho giáo viên.</p>
+      <!-- SECTION 7: NUMBERED EDITORIAL FAQ ACCORDION -->
+      <section id="hoi-dap" class="section-anchor py-20 sm:py-28 px-4 sm:px-6 border-t border-[var(--border)] bg-[var(--background)]">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10">
+          <div class="lg:col-span-4 reveal-item space-y-3">
+            <h2 class="text-3xl sm:text-4xl leading-[1.3] text-[var(--foreground)]">
+              <span class="font-editorial block">Câu hỏi</span>
+              <span class="font-bold block">thường gặp</span>
+            </h2>
+            <p class="text-sm text-[var(--muted-foreground)]">
+              Giải đáp rõ ràng về cấu trúc 12–4–6, nhập kho đề cá nhân và quyền sử dụng cho giáo viên.
+            </p>
           </div>
-          <div class="lg:col-span-8 flex flex-col gap-3 reveal-item" id="faqList">
-            <div class="faq-item rounded-2xl border border-[var(--border)] bg-[var(--card)]">
-              <button type="button" class="faq-trigger w-full p-4 sm:p-6 text-left flex items-center justify-between gap-4 min-h-[44px] cursor-pointer" aria-expanded="true">
-                <span class="text-base font-semibold text-[var(--foreground)]">Thang điểm 12–4–6 trên ToánThi có đúng quy chế thi tốt nghiệp THPT mới không?</span>
+
+          <div class="lg:col-span-8 divide-y divide-[var(--border)] border-y border-[var(--border)] reveal-item" id="faqList">
+            <div class="faq-item">
+              <button type="button" class="faq-trigger w-full py-5 text-left flex items-center justify-between gap-4 min-h-[48px] cursor-pointer" aria-expanded="true">
+                <span class="flex items-baseline gap-3 text-base font-semibold text-[var(--foreground)]"><span class="font-index text-xs text-[var(--muted-foreground)]">01</span><span>Thang điểm 12–4–6 trên ToánThi có đúng quy chế thi tốt nghiệp THPT mới không?</span></span>
                 <svg class="faq-chevron w-5 h-5 shrink-0 text-[var(--muted-foreground)] transition-transform duration-300" style="transform: rotate(180deg);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>
-              <div class="faq-panel px-4 sm:px-6 pb-6 text-sm text-[var(--muted-foreground)]">Hoàn toàn khớp quy chế Bộ GD&amp;ĐT cho chương trình GDPT 2018. Phần I gồm 12 câu nhiều lựa chọn (0,25 điểm mỗi câu, tổng 3,0 điểm). Phần II gồm 4 câu đúng sai tính lũy tiến theo số ý đúng: 1 ý được 0,10 điểm, 2 ý được 0,25 điểm, 3 ý được 0,50 điểm và 4 ý được 1,00 điểm (tổng 4,0 điểm). Phần III gồm 6 câu trả lời ngắn (0,50 điểm mỗi câu, tổng 3,0 điểm).</div>
+              <div class="faq-panel pb-5 pl-7 text-sm text-[var(--muted-foreground)]">Hoàn toàn khớp quy chế Bộ GD&amp;ĐT cho chương trình GDPT 2018. Phần I gồm 12 câu nhiều lựa chọn (0,25 điểm mỗi câu, tổng 3,0 điểm). Phần II gồm 4 câu đúng sai tính lũy tiến: 1 ý 0,10 điểm, 2 ý 0,25 điểm, 3 ý 0,50 điểm và 4 ý 1,00 điểm (tổng 4,0 điểm). Phần III gồm 6 câu trả lời ngắn (0,50 điểm mỗi câu, tổng 3,0 điểm).</div>
             </div>
-            <div class="faq-item rounded-2xl border border-[var(--border)] bg-[var(--card)]">
-              <button type="button" class="faq-trigger w-full p-4 sm:p-6 text-left flex items-center justify-between gap-4 min-h-[44px] cursor-pointer" aria-expanded="false">
-                <span class="text-base font-semibold text-[var(--foreground)]">Cơ chế sinh đề luyện lại câu tương tự hoạt động như thế nào?</span>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger w-full py-5 text-left flex items-center justify-between gap-4 min-h-[48px] cursor-pointer" aria-expanded="false">
+                <span class="flex items-baseline gap-3 text-base font-semibold text-[var(--foreground)]"><span class="font-index text-xs text-[var(--muted-foreground)]">02</span><span>Cơ chế sinh đề luyện lại câu tương tự hoạt động như thế nào?</span></span>
                 <svg class="faq-chevron w-5 h-5 shrink-0 text-[var(--muted-foreground)] transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>
-              <div class="faq-panel hidden px-4 sm:px-6 pb-6 text-sm text-[var(--muted-foreground)]">Khi học sinh nộp bài, hệ thống lưu lại mã câu sai kèm chuyên đề, dạng thức (Phần I, II hoặc III) và mức độ (5+, 7+, 9+). Khi bấm tạo đề ôn lỗi sai, thuật toán lọc theo 3 tầng ưu tiên để sinh bộ câu mới cùng chuyên đề và cùng mức độ nhưng khác số liệu.</div>
+              <div class="faq-panel hidden pb-5 pl-7 text-sm text-[var(--muted-foreground)]">Khi học sinh nộp bài, hệ thống lưu lại mã câu sai kèm chuyên đề, dạng thức (Phần I, II hoặc III) và mức độ (5+, 7+, 9+). Thuật toán lọc 3 tầng ưu tiên câu mới cùng chuyên đề và cùng độ khó nhưng khác số liệu để học sinh hiểu bản chất.</div>
             </div>
-            <div class="faq-item rounded-2xl border border-[var(--border)] bg-[var(--card)]">
-              <button type="button" class="faq-trigger w-full p-4 sm:p-6 text-left flex items-center justify-between gap-4 min-h-[44px] cursor-pointer" aria-expanded="false">
-                <span class="text-base font-semibold text-[var(--foreground)]">Tôi có sẵn ngân hàng Word và LaTeX ex_test thì nhập lên có bị vỡ công thức không?</span>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger w-full py-5 text-left flex items-center justify-between gap-4 min-h-[48px] cursor-pointer" aria-expanded="false">
+                <span class="flex items-baseline gap-3 text-base font-semibold text-[var(--foreground)]"><span class="font-index text-xs text-[var(--muted-foreground)]">03</span><span>Tôi có sẵn ngân hàng Word và LaTeX ex_test thì nhập lên có bị vỡ công thức không?</span></span>
                 <svg class="faq-chevron w-5 h-5 shrink-0 text-[var(--muted-foreground)] transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>
-              <div class="faq-panel hidden px-4 sm:px-6 pb-6 text-sm text-[var(--muted-foreground)]">Trình phân tích tích hợp nhận diện trực tiếp cấu trúc <code translate="no">\begin{ex}</code> của gói <code translate="no">ex_test</code>, file Word (.docx) theo định dạng Câu 1 / A. B. C. D. và file PDF có lớp văn bản, giữ nguyên ký hiệu toán học và cho phép xem trước trước khi lưu.</div>
+              <div class="faq-panel hidden pb-5 pl-7 text-sm text-[var(--muted-foreground)]">Trình phân tích tích hợp nhận diện trực tiếp cấu trúc <code translate="no">\begin{ex}</code> của gói <code translate="no">ex_test</code>, file Word (.docx) và PDF có lớp văn bản, giữ nguyên ký hiệu toán học và cho phép xem trước trước khi lưu.</div>
             </div>
-            <div class="faq-item rounded-2xl border border-[var(--border)] bg-[var(--card)]">
-              <button type="button" class="faq-trigger w-full p-4 sm:p-6 text-left flex items-center justify-between gap-4 min-h-[44px] cursor-pointer" aria-expanded="false">
-                <span class="text-base font-semibold text-[var(--foreground)]">Phần mềm có tự lấy câu hỏi từ các trang web Toán trên mạng được không?</span>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger w-full py-5 text-left flex items-center justify-between gap-4 min-h-[48px] cursor-pointer" aria-expanded="false">
+                <span class="flex items-baseline gap-3 text-base font-semibold text-[var(--foreground)]"><span class="font-index text-xs text-[var(--muted-foreground)]">04</span><span>Phần mềm có tự lấy câu hỏi từ các trang web Toán trên mạng được không?</span></span>
                 <svg class="faq-chevron w-5 h-5 shrink-0 text-[var(--muted-foreground)] transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>
-              <div class="faq-panel hidden px-4 sm:px-6 pb-6 text-sm text-[var(--muted-foreground)]">Có. Giáo viên chọn chuyên đề và mức độ mong muốn, hệ thống thu thập và chuẩn hóa câu hỏi từ 5 nguồn học liệu Toán THPT phổ biến tại Việt Nam, lọc trùng lặp rồi đưa vào hàng chờ duyệt để giáo viên quyết định câu nào đưa vào đề của lớp.</div>
+              <div class="faq-panel hidden pb-5 pl-7 text-sm text-[var(--muted-foreground)]">Có. Hệ thống chuẩn hóa câu hỏi từ 5 nguồn học liệu Toán THPT phổ biến tại Việt Nam, lọc trùng lặp và đưa vào hàng chờ duyệt để giáo viên quyết định câu nào đưa vào đề của lớp.</div>
             </div>
-            <div class="faq-item rounded-2xl border border-[var(--border)] bg-[var(--card)]">
-              <button type="button" class="faq-trigger w-full p-4 sm:p-6 text-left flex items-center justify-between gap-4 min-h-[44px] cursor-pointer" aria-expanded="false">
-                <span class="text-base font-semibold text-[var(--foreground)]">Giáo viên cấp tài khoản cho học sinh mất bao lâu?</span>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger w-full py-5 text-left flex items-center justify-between gap-4 min-h-[48px] cursor-pointer" aria-expanded="false">
+                <span class="flex items-baseline gap-3 text-base font-semibold text-[var(--foreground)]"><span class="font-index text-xs text-[var(--muted-foreground)]">05</span><span>Giáo viên cấp tài khoản cho học sinh mất bao lâu?</span></span>
                 <svg class="faq-chevron w-5 h-5 shrink-0 text-[var(--muted-foreground)] transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>
-              <div class="faq-panel hidden px-4 sm:px-6 pb-6 text-sm text-[var(--muted-foreground)]">Dưới 60 giây cho một lớp 45 em. Giáo viên nhập danh sách học sinh, hệ thống tự sinh tên đăng nhập và mật khẩu ban đầu để các em vào làm bài ngay mà không cần email cá nhân.</div>
+              <div class="faq-panel hidden pb-5 pl-7 text-sm text-[var(--muted-foreground)]">Dưới 60 giây cho một lớp 45 em. Giáo viên nhập danh sách học sinh, hệ thống tự sinh tên đăng nhập và mật khẩu ban đầu để các em vào làm bài ngay mà không cần email cá nhân.</div>
             </div>
-            <div class="faq-item rounded-2xl border border-[var(--border)] bg-[var(--card)]">
-              <button type="button" class="faq-trigger w-full p-4 sm:p-6 text-left flex items-center justify-between gap-4 min-h-[44px] cursor-pointer" aria-expanded="false">
-                <span class="text-base font-semibold text-[var(--foreground)]">Tôi có thể in đề ra giấy hoặc xuất dữ liệu ngân hàng câu hỏi mang đi không?</span>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger w-full py-5 text-left flex items-center justify-between gap-4 min-h-[48px] cursor-pointer" aria-expanded="false">
+                <span class="flex items-baseline gap-3 text-base font-semibold text-[var(--foreground)]"><span class="font-index text-xs text-[var(--muted-foreground)]">06</span><span>Tôi có thể in đề ra giấy A4 hoặc xuất ngân hàng câu hỏi mang đi không?</span></span>
                 <svg class="faq-chevron w-5 h-5 shrink-0 text-[var(--muted-foreground)] transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>
-              <div class="faq-panel hidden px-4 sm:px-6 pb-6 text-sm text-[var(--muted-foreground)]">Có. Mỗi đề thi đều có chế độ in chuẩn khổ A4 kèm bảng đáp án và hướng dẫn giải riêng. Toàn bộ câu hỏi giáo viên tự tải lên thuộc quyền sở hữu của giáo viên và có thể xuất bất cứ lúc nào.</div>
+              <div class="faq-panel hidden pb-5 pl-7 text-sm text-[var(--muted-foreground)]">Có. Mỗi đề thi đều có chế độ in chuẩn khổ A4 kèm bảng đáp án riêng. Toàn bộ câu hỏi giáo viên tự tải lên thuộc quyền sở hữu của giáo viên và có thể xuất bất cứ lúc nào.</div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- FINAL CTA & RISK REVERSAL -->
-      <section id="bat-dau" class="section-anchor py-16 sm:py-24 px-4 border-t border-[var(--border)]">
+      <!-- SECTION 8: FINAL EDITORIAL CTA + SIGNATURE AETHERFIELD BOLD ACID-YELLOW BRAND FOOTER -->
+      <section id="bat-dau" class="section-anchor af-sand-band py-16 sm:py-24 px-4 sm:px-6 border-t border-[var(--border)]">
         <div class="max-w-6xl mx-auto">
-          <div class="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 reveal-item">
-            <div class="max-w-[680px] space-y-4">
-              <h2 class="text-2xl sm:text-4xl font-bold leading-[1.35] tracking-normal text-[var(--foreground)]">Bắt đầu tạo đề Toán 12–4–6 đầu tiên cho lớp của bạn hôm nay</h2>
-              <p class="text-base text-[var(--muted-foreground)]">Dùng miễn phí trọn học kỳ cho 1 lớp dưới 45 học sinh. Không cần thẻ thanh toán, không khóa dữ liệu câu hỏi và trải nghiệm đầy đủ ngay trên web ToánThi 12–4–6.</p>
-              <div class="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-xs text-[var(--muted-foreground)]">
-                <span class="inline-flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>Đủ 3 mức 5+, 7+, 9+</span>
-                <span class="inline-flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>Tự sinh đề sửa lỗi sai</span>
-                <span class="inline-flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>Xuất dữ liệu bất cứ lúc nào</span>
-              </div>
+          <div class="af-card p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 reveal-item">
+            <div class="max-w-[640px] space-y-3">
+              <h2 class="text-3xl sm:text-4xl leading-[1.3] text-[var(--foreground)]">
+                <span class="font-editorial">Sẵn sàng tạo đề Toán 12–4–6</span>
+                <span class="font-bold"> cho lớp của bạn hôm nay?</span>
+              </h2>
+              <p class="text-base text-[var(--muted-foreground)]">
+                Miễn phí trọn học kỳ cho 1 lớp dưới 45 học sinh. Trải nghiệm ngay cổng Giáo viên và Học sinh trực tuyến.
+              </p>
             </div>
-            <div class="flex flex-col items-start lg:items-end gap-3 shrink-0">
-              <button type="button" data-launch-app="auth" class="inline-flex items-center gap-2 py-2 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-base font-semibold btn-weighted min-h-[44px] cursor-pointer">
+            <div class="flex flex-wrap items-center gap-3 shrink-0">
+              <button type="button" data-launch-app="auth" class="af-btn-primary">
+                <span class="af-dot" aria-hidden="true"></span>
                 <span>Tạo đề 12–4–6 đầu tiên</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M13 6l6 6-6 6" /></svg>
               </button>
-              <span class="text-xs text-[var(--muted-foreground)]">Chuyển thẳng sang cổng Giáo viên và Học sinh</span>
+              <button type="button" data-launch-app="teacher-exams" class="af-btn-secondary">
+                <span class="af-dot" aria-hidden="true"></span>
+                <span>Thử tạo đề ngay</span>
+              </button>
             </div>
           </div>
         </div>
       </section>
     </div>
 
-    <!-- Landing Footer -->
-    <footer class="border-t border-[var(--border)] py-12 px-4">
-      <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-        <div class="space-y-2">
-          <div class="flex items-center gap-3 font-semibold text-[var(--foreground)]">
-            <span class="w-6 h-6 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14M12 6v12M7 18h10" /></svg>
-            </span>
-            <span translate="no">ToánThi 12–4–6</span>
-          </div>
-          <p class="text-xs text-[var(--muted-foreground)]">Hệ thống tạo đề và luyện thi Toán THPT theo cấu trúc GDPT 2018.</p>
+    <!-- Iconic Aetherfield Bold Acid-Yellow Brand Footer -->
+    <footer class="af-acid pt-12 pb-10 px-4 sm:px-6 border-t border-[#111317]/15">
+      <div class="max-w-6xl mx-auto space-y-10">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+          <p class="text-sm font-medium text-[#111317]/80 max-w-sm">
+            Hệ thống tạo đề và luyện thi tốt nghiệp THPT môn Toán chuẩn cấu trúc 12–4–6 của Bộ GD&amp;ĐT.
+          </p>
+          <nav aria-label="Liên kết cuối trang" class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-semibold text-[#111317]">
+            <a href="#tinh-nang" class="hover:opacity-70 transition-opacity">Tính năng</a>
+            <a href="#hoi-dap" class="hover:opacity-70 transition-opacity">Hỏi đáp</a>
+            <button type="button" data-open-legal="privacy" class="hover:opacity-70 transition-opacity cursor-pointer">Chính sách bảo mật</button>
+            <button type="button" data-open-legal="terms" class="hover:opacity-70 transition-opacity cursor-pointer">Điều khoản sử dụng</button>
+            <button type="button" id="preview404Btn" class="hover:opacity-70 transition-opacity cursor-pointer">Trang 404</button>
+          </nav>
         </div>
-        <nav aria-label="Liên kết cuối trang" class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[var(--muted-foreground)]">
-          <a href="#loi-ich" class="hover:text-[var(--foreground)] btn-weighted">Tính năng</a>
-          <a href="#hoi-dap" class="hover:text-[var(--foreground)] btn-weighted">Hỏi đáp</a>
-          <button type="button" data-open-legal="privacy" class="hover:text-[var(--foreground)] btn-weighted cursor-pointer">Chính sách bảo mật</button>
-          <button type="button" data-open-legal="terms" class="hover:text-[var(--foreground)] btn-weighted cursor-pointer">Điều khoản sử dụng</button>
-          <button type="button" id="preview404Btn" class="hover:text-[var(--foreground)] btn-weighted cursor-pointer">Trang 404</button>
-        </nav>
+
+        <div class="pt-6 border-t border-[#111317]/15 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div class="text-4xl sm:text-6xl font-bold tracking-tight text-[#111317] leading-none" translate="no">
+            ToánThi 12–4–6
+          </div>
+          <div class="font-index text-xs text-[#111317]/75">GDPT 2018 · 12 TN · 4 Đ/S · 6 TLN</div>
+        </div>
       </div>
     </footer>
   </div>
 
   <!-- Branded 404 Fallback View -->
-  <section id="notFoundView" class="hidden min-h-screen flex items-center justify-center px-4 py-24" aria-labelledby="notFoundTitle">
-    <div class="max-w-lg w-full rounded-3xl border border-[var(--border)] bg-[var(--card)] p-8 text-center space-y-6">
-      <div class="font-mono-num text-5xl font-bold text-[var(--foreground)]">404</div>
+  <section id="notFoundView" class="hidden min-h-screen af-hero-bg flex items-center justify-center px-4 py-24" aria-labelledby="notFoundTitle">
+    <div class="max-w-lg w-full af-device-frame p-8 text-center space-y-6">
+      <div class="font-index text-5xl font-bold text-[var(--foreground)]">404</div>
       <div class="space-y-2">
         <h1 id="notFoundTitle" class="text-2xl font-semibold text-[var(--foreground)]">Không tìm thấy trang bạn yêu cầu</h1>
         <p class="text-sm text-[var(--muted-foreground)]">Đường dẫn này không tồn tại hoặc đề thi mẫu đã được chuyển sang địa chỉ mới.</p>
       </div>
       <div class="flex flex-wrap items-center justify-center gap-3">
-        <button type="button" id="backHomeBtn" class="inline-flex items-center gap-2 py-2 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-base font-semibold btn-weighted min-h-[44px] cursor-pointer">Quay về trang chủ</button>
-        <button type="button" data-launch-app="auth" class="inline-flex items-center gap-2 py-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-base font-semibold btn-weighted min-h-[44px] cursor-pointer">Mở ứng dụng ToánThi</button>
+        <button type="button" id="backHomeBtn" class="af-btn-primary"><span class="af-dot" aria-hidden="true"></span><span>Quay về trang chủ</span></button>
+        <button type="button" data-launch-app="auth" class="af-btn-secondary"><span class="af-dot" aria-hidden="true"></span><span>Mở ứng dụng ToánThi</span></button>
       </div>
     </div>
   </section>
 
   <!-- Legal Modal (Privacy / Terms) -->
   <div id="appModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="w-full max-w-lg rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 space-y-6 max-h-[90vh] overflow-y-auto">
+    <div class="w-full max-w-lg af-device-frame p-6 space-y-6 max-h-[90vh] overflow-y-auto">
       <div class="flex items-start justify-between gap-4">
         <div>
           <h2 id="modalTitle" class="text-xl font-semibold text-[var(--foreground)]">Thông tin pháp lý</h2>
           <p id="modalSubtitle" class="text-sm text-[var(--muted-foreground)] mt-1"></p>
         </div>
-        <button type="button" id="closeModalBtn" aria-label="Đóng hộp thoại" class="w-10 h-10 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] flex items-center justify-center shrink-0 btn-weighted cursor-pointer">
+        <button type="button" id="closeModalBtn" aria-label="Đóng hộp thoại" class="w-10 h-10 rounded-[4px] border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] flex items-center justify-center shrink-0 btn-weighted cursor-pointer">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
         </button>
       </div>
@@ -856,140 +1053,144 @@
     </div>
   </div>
 
-  <!-- AUTH SCREEN -->
-  <section id="auth-screen" class="min-h-screen w-full flex items-center justify-center p-4 sm:p-8" style="padding-bottom: max(1.5rem, env(safe-area-inset-bottom));">
-    <div class="w-full max-w-6xl space-y-5">
+  <!-- AUTH SCREEN (Harmonized with Aetherfield Sky-to-Ivory Editorial Design) -->
+  <section id="auth-screen" class="af-hero-bg min-h-screen w-full flex items-center justify-center p-4 sm:p-8" style="padding-bottom: max(1.5rem, env(safe-area-inset-bottom));">
+    <div class="w-full max-w-6xl space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" id="btn-back-landing-auth" class="inline-flex items-center gap-2 min-h-[40px] px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="M11 6l-6 6 6 6" /></svg>
+        <button type="button" id="btn-back-landing-auth" class="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-1.5 rounded-[4px] border border-[var(--border)] bg-[var(--card)] text-xs font-semibold text-[var(--foreground)] hover:opacity-85 transition-opacity cursor-pointer">
+          <span aria-hidden="true">←</span>
           <span>Về trang giới thiệu</span>
         </button>
-        <div id="cta-handoff-banner" class="hidden flex-1 min-w-[260px] rounded-xl border border-[var(--primary)] bg-[var(--card)] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div id="cta-handoff-banner" class="hidden flex-1 min-w-[260px] rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-sm">
           <span id="cta-handoff-text" class="text-[var(--foreground)]">Đã chuyển từ trang giới thiệu · Mức đề chọn sẵn: <strong>7+</strong></span>
-          <button type="button" id="btn-direct-teacher-exams" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition-opacity cursor-pointer">
-            Vào thẳng trình tạo đề 12–4–6
+          <button type="button" id="btn-direct-teacher-exams" class="px-3 py-1.5 rounded-[4px] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition-opacity cursor-pointer">
+            • Vào thẳng trình tạo đề 12–4–6
           </button>
         </div>
       </div>
 
-      <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        <div class="lg:col-span-7 space-y-5 min-w-0">
+      <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 space-y-6 min-w-0">
           <div class="flex items-center gap-3">
-            <div aria-hidden="true" class="w-11 h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-2xl font-bold shrink-0">∑</div>
+            <div aria-hidden="true" class="w-10 h-10 rounded-[6px] bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-xl font-bold shrink-0">∑</div>
             <div>
-              <div class="text-lg font-bold tracking-tight" translate="no">ToánThi 12–4–6</div>
-              <div class="text-xs text-[var(--muted-foreground)]">Hệ thống Tạo đề &amp; Luyện thi Tốt nghiệp THPT Môn Toán — Bộ GD&amp;ĐT</div>
+              <div class="text-base font-bold" translate="no">ToánThi 12–4–6</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Hệ thống Tạo đề &amp; Luyện thi Tốt nghiệp THPT Môn Toán · Bộ GD&amp;ĐT</div>
             </div>
           </div>
 
-        <h1 class="text-2xl sm:text-3xl font-bold leading-[1.38] tracking-normal">
-          Tạo đề Toán THPT chuẩn cấu trúc 12–4–6, phân mức 5+, 7+, 9+ và luyện lại lỗi sai bằng câu tương tự.
-        </h1>
+          <h1 class="text-3xl sm:text-4xl leading-[1.3] text-[var(--foreground)]">
+            <span class="font-editorial block">Quản trị ngân hàng đề 12–4–6,</span>
+            <span class="font-bold block mt-1">luyện lại lỗi sai bằng câu tương tự</span>
+          </h1>
 
-        <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">
-          Quản lý ngân hàng câu hỏi Toán 10–11–12, chấm điểm lũy tiến chuẩn Bộ GD&amp;ĐT, hỗ trợ giáo viên cấp tài khoản học sinh, nhập đề từ Word/LaTeX <code translate="no">ex_test</code>/Web và theo dõi chi tiết tiến độ học tập.
-        </p>
+          <p class="text-sm sm:text-base text-[var(--muted-foreground)] leading-relaxed max-w-xl">
+            Hỗ trợ giáo viên cấp tài khoản học sinh, nhập đề từ Word, LaTeX <code translate="no">ex_test</code>, PDF và 5 nguồn web Toán; chấm điểm lũy tiến chuẩn Bộ GD&amp;ĐT và theo dõi tiến độ từng chuyên đề.
+          </p>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="surface-card rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5">
-            <div class="text-lg font-bold text-[var(--primary)] tabular-nums">12&nbsp;câu</div>
-            <div class="text-xs font-semibold mt-0.5">Phần I · Nhiều lựa chọn</div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1 tabular-nums">0,25đ / câu · Tối đa 3,0đ</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="af-card p-4">
+              <div class="text-xl font-bold text-[var(--foreground)] font-mono-num">12&nbsp;câu</div>
+              <div class="text-xs font-semibold mt-1 text-[var(--foreground)]">Phần I · Nhiều lựa chọn</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1 font-mono-num">0,25đ / câu · 3,00đ</div>
+            </div>
+            <div class="rounded-xl af-acid p-4 border border-[#111317]/15">
+              <div class="text-xl font-bold text-[#111317] font-mono-num">4&nbsp;câu (16&nbsp;ý)</div>
+              <div class="text-xs font-semibold mt-1 text-[#111317]">Phần II · Đúng / Sai</div>
+              <div class="text-xs text-[#111317]/80 mt-1 font-mono-num">0,10 → 0,25 → 0,50 → 1,00đ</div>
+            </div>
+            <div class="af-card p-4">
+              <div class="text-xl font-bold text-[var(--foreground)] font-mono-num">6&nbsp;câu</div>
+              <div class="text-xs font-semibold mt-1 text-[var(--foreground)]">Phần III · Trả lời ngắn</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1 font-mono-num">0,50đ / câu · 3,00đ</div>
+            </div>
           </div>
-          <div class="surface-card rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5">
-            <div class="text-lg font-bold text-[var(--primary)] tabular-nums">4&nbsp;câu (16&nbsp;ý)</div>
-            <div class="text-xs font-semibold mt-0.5">Phần II · Đúng / Sai</div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1 tabular-nums">0,1 → 0,25 → 0,5 → 1,0đ · 4,0đ</div>
-          </div>
-          <div class="surface-card rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5">
-            <div class="text-lg font-bold text-[var(--primary)] tabular-nums">6&nbsp;câu</div>
-            <div class="text-xs font-semibold mt-0.5">Phần III · Trả lời ngắn</div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1 tabular-nums">0,50đ / câu · Tối đa 3,0đ</div>
+        </div>
+
+        <div class="lg:col-span-5 min-w-0">
+          <div class="af-device-frame p-6 sm:p-7 space-y-5">
+            <div>
+              <h2 class="text-xl font-bold text-[var(--foreground)]">Đăng nhập hệ thống</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed">Nhập tài khoản do giáo viên cấp hoặc chọn nhanh tài khoản mẫu bên dưới (mật khẩu: <code translate="no">123456</code>).</p>
+            </div>
+
+            <form id="login-form" class="space-y-3.5" novalidate>
+              <div>
+                <label class="block text-xs font-semibold mb-1.5 text-[var(--foreground)]" for="login-user">Tên đăng nhập</label>
+                <input id="login-user" name="username" type="text" required autocomplete="username" spellcheck="false" autocapitalize="none" placeholder="giaovien hoặc hs_an…" class="w-full min-h-[44px] rounded-[6px] border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1.5 text-[var(--foreground)]" for="login-pass">Mật khẩu</label>
+                <input id="login-pass" name="password" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu…" class="w-full min-h-[44px] rounded-[6px] border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-sm" />
+              </div>
+              <div id="login-error" role="alert" class="hidden rounded-lg border border-[var(--error)] px-3 py-2 text-xs text-[var(--error)] font-medium"></div>
+              <button type="submit" class="af-btn-primary w-full"><span class="af-dot" aria-hidden="true"></span><span>Đăng nhập</span></button>
+            </form>
+
+            <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+              <div class="flex-1 h-px bg-[var(--border)]"></div>
+              <span>Vào nhanh bằng tài khoản mẫu</span>
+              <div class="flex-1 h-px bg-[var(--border)]"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button type="button" data-demo="giaovien" class="sm:col-span-2 min-h-[44px] text-left rounded-lg border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 hover:border-[var(--primary)] transition-colors cursor-pointer">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="af-acid-pill">Giáo viên Toán</span>
+                  <span class="font-index text-xs text-[var(--muted-foreground)]" translate="no">@giaovien</span>
+                </div>
+                <div class="text-sm font-semibold text-[var(--foreground)] mt-1.5">Cô Nguyễn Minh Anh</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Cấp TK HS · Nhập Word/LaTeX · Duyệt Web · Theo dõi lớp</div>
+              </button>
+              <button type="button" data-demo="hs_an" class="min-h-[44px] text-left rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2.5 hover:border-[var(--primary)] transition-colors cursor-pointer">
+                <div class="text-xs font-bold af-cobalt-text">Học sinh · 7+</div>
+                <div class="text-sm font-semibold text-[var(--foreground)] mt-0.5">Trần Quốc An</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Có sẵn sổ lỗi sai</div>
+              </button>
+              <button type="button" data-demo="hs_binh" class="min-h-[44px] text-left rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2.5 hover:border-[var(--primary)] transition-colors cursor-pointer">
+                <div class="text-xs font-bold text-[var(--success)]">Học sinh · 9+</div>
+                <div class="text-sm font-semibold text-[var(--foreground)] mt-0.5">Lê Thanh Bình</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Mức khá giỏi 8,25đ</div>
+              </button>
+            </div>
           </div>
         </div>
       </div>
-
-      <div class="lg:col-span-5 min-w-0">
-        <div class="surface-card rounded-2xl bg-[var(--card)] border border-[var(--border)] p-5 sm:p-6 space-y-4">
-          <div>
-            <h2 class="text-lg font-bold">Đăng nhập hệ thống</h2>
-            <p class="text-xs text-[var(--muted-foreground)] mt-1">Nhập tài khoản do giáo viên cấp hoặc chọn tài khoản mẫu bên dưới (mật khẩu: <code translate="no">123456</code>).</p>
-          </div>
-
-          <form id="login-form" class="space-y-3" novalidate>
-            <div>
-              <label class="block text-xs font-semibold mb-1" for="login-user">Tên đăng nhập</label>
-              <input id="login-user" name="username" type="text" required autocomplete="username" spellcheck="false" autocapitalize="none" placeholder="giaovien hoặc hs_an…" class="w-full min-h-[44px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1" for="login-pass">Mật khẩu</label>
-              <input id="login-pass" name="password" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu…" class="w-full min-h-[44px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-sm" />
-            </div>
-            <div id="login-error" role="alert" class="hidden rounded-lg border border-[var(--error)] px-3 py-2 text-xs text-[var(--error)] font-medium"></div>
-            <button type="submit" class="w-full min-h-[44px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold py-2.5 text-sm hover:opacity-90 transition-opacity cursor-pointer">Đăng nhập</button>
-          </form>
-
-          <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] pt-1">
-            <div class="flex-1 h-px bg-[var(--border)]"></div>
-            <span>Vào nhanh bằng tài khoản mẫu</span>
-            <div class="flex-1 h-px bg-[var(--border)]"></div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button type="button" data-demo="giaovien" class="sm:col-span-2 min-h-[44px] text-left rounded-xl border border-[var(--primary)] bg-[var(--content)] px-3.5 py-2.5 hover:opacity-90 transition-opacity cursor-pointer">
-              <div class="text-xs font-bold uppercase text-[var(--primary)]">Giáo viên Toán</div>
-              <div class="text-sm font-semibold">Cô Nguyễn Minh Anh (<code translate="no">giaovien</code>)</div>
-              <div class="text-xs text-[var(--muted-foreground)]">Cấp TK HS · Nhập Word/LaTeX · Duyệt Web · Theo dõi lớp</div>
-            </button>
-            <button type="button" data-demo="hs_an" class="min-h-[44px] text-left rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 hover:border-[var(--primary)] transition-colors cursor-pointer">
-              <div class="text-xs font-bold text-[var(--primary)]">Học sinh · 7+</div>
-              <div class="text-sm font-semibold">Trần Quốc An</div>
-              <div class="text-xs text-[var(--muted-foreground)]">Có sẵn sổ lỗi sai &amp; tiến độ</div>
-            </button>
-            <button type="button" data-demo="hs_binh" class="min-h-[44px] text-left rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 hover:border-[var(--primary)] transition-colors cursor-pointer">
-              <div class="text-xs font-bold text-[var(--success)]">Học sinh · 9+</div>
-              <div class="text-sm font-semibold">Lê Thanh Bình</div>
-              <div class="text-xs text-[var(--muted-foreground)]">Mức khá giỏi 8,25đ</div>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
     </div>
   </section>
 
-  <!-- APP SHELL -->
+  <!-- APP SHELL (Harmonized with Aetherfield Editorial System) -->
   <div id="app-shell" class="hidden min-h-screen w-full flex flex-col lg:flex-row">
-    <aside class="no-print lg:w-64 w-full bg-[var(--sidebar)] border-b lg:border-b-0 lg:border-r border-[var(--border)] p-3.5 flex flex-col gap-3 shrink-0 lg:sticky lg:top-0 lg:h-screen">
-      <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+    <aside class="no-print lg:w-64 w-full bg-[var(--sidebar)] border-b lg:border-b-0 lg:border-r border-[var(--border)] p-4 flex flex-col gap-3.5 shrink-0 lg:sticky lg:top-0 lg:h-screen">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div aria-hidden="true" class="w-9 h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-lg font-bold shrink-0">∑</div>
+          <div aria-hidden="true" class="w-8 h-8 rounded-[5px] bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-base font-bold shrink-0">∑</div>
           <div class="min-w-0">
-            <div class="text-sm font-bold truncate" translate="no">ToánThi 12–4–6</div>
-            <div id="nav-role-sub" class="text-xs text-[var(--muted-foreground)] truncate">—</div>
+            <div class="text-sm font-bold leading-snug" translate="no">ToánThi 12–4–6</div>
+            <div id="nav-role-sub" class="text-xs text-[var(--muted-foreground)] leading-snug">—</div>
           </div>
         </div>
       </div>
 
       <nav id="sidebar-nav" aria-label="Điều hướng chính" class="flex lg:flex-col gap-1 overflow-x-auto whitespace-nowrap pb-1 lg:pb-0 flex-1"></nav>
 
-      <div class="pt-2 border-t border-[var(--border)] flex lg:flex-col items-center lg:items-stretch justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <div id="user-avatar" aria-hidden="true" class="w-8 h-8 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold flex items-center justify-center shrink-0">HS</div>
+      <div class="pt-3 border-t border-[var(--border)] flex lg:flex-col items-center lg:items-stretch justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="user-avatar" aria-hidden="true" class="w-8 h-8 rounded-[6px] af-acid text-xs font-bold flex items-center justify-center shrink-0">HS</div>
           <div class="min-w-0">
             <div id="user-fullname" class="text-xs font-semibold truncate">—</div>
-            <div id="user-handle" class="text-xs text-[var(--muted-foreground)] truncate" translate="no">@—</div>
+            <div id="user-handle" class="text-xs text-[var(--muted-foreground)] truncate font-index" translate="no">@—</div>
           </div>
         </div>
         <div class="flex gap-1.5">
-          <button type="button" id="btn-switch-role" class="flex-1 min-h-[38px] rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer">Đổi tài khoản</button>
-          <button type="button" id="btn-back-landing-app" class="min-h-[38px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer">Giới thiệu</button>
+          <button type="button" id="btn-switch-role" class="flex-1 min-h-[38px] rounded-[4px] border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer">Đổi tài khoản</button>
+          <button type="button" id="btn-back-landing-app" class="min-h-[38px] rounded-[4px] border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer">Giới thiệu</button>
         </div>
       </div>
     </aside>
 
-    <main id="main-content" tabindex="-1" class="flex-1 min-w-0 flex flex-col focus:outline-none">
-      <header class="no-print sticky top-0 z-20 bg-[var(--background)] border-b border-[var(--border)] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+    <main id="main-content" tabindex="-1" class="flex-1 min-w-0 flex flex-col focus:outline-none bg-[var(--background)]">
+      <header class="no-print sticky top-0 z-20 af-topbar px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
           <h1 id="page-title" class="text-lg sm:text-xl font-bold leading-snug">Tổng quan</h1>
           <p id="page-subtitle" class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5 leading-relaxed"></p>
@@ -3055,28 +3256,31 @@ document.addEventListener('keydown', (e) => {
 (function () {
   var matrixData = {
     '5+': {
-      title: 'Đề thi thử Toán THPT mức mục tiêu 5+',
-      subtitle: 'Nắm chắc kiến thức nền tảng và chống mất điểm câu nhận biết, thông hiểu',
+      title: 'Đề thi thử Toán mức 5+',
+      subtitle: 'Nắm chắc kiến thức nền tảng và chống mất điểm câu nhận biết, thông hiểu.',
+      pill: 'Mục tiêu 5+',
       ratioLabel: 'NB 46% · TH 36% · VD 14% · VDC 4%',
       bars: [46, 36, 14, 4],
       topics: 'Trọng tâm: Hàm số cơ bản, Nguyên hàm, Tọa độ Oxyz cơ bản, Thống kê',
-      time: 'Thời gian tạo: 15 giây'
+      time: '15 giây'
     },
     '7+': {
-      title: 'Đề thi thử Toán THPT mức mục tiêu 7+',
-      subtitle: 'Cân bằng 90 phút gồm 22 câu chuẩn cấu trúc GDPT 2018',
+      title: 'Đề thi thử Toán mức 7+',
+      subtitle: 'Ma trận 22 câu chuẩn GDPT 2018 (90 phút) và bảng điểm lớp 12A1 đã sẵn sàng.',
+      pill: 'Mục tiêu 7+',
       ratioLabel: 'NB 32% · TH 36% · VD 23% · VDC 9%',
       bars: [32, 36, 23, 9],
       topics: 'Trọng tâm: Hàm số, Tích phân, Oxyz, Xác suất có điều kiện',
-      time: 'Thời gian tạo: 18 giây'
+      time: '18 giây'
     },
     '9+': {
-      title: 'Đề thi thử Toán THPT mức mục tiêu 9+',
-      subtitle: 'Tăng cường câu phân hóa Phần II ý d và bài toán thực tế Phần III',
+      title: 'Đề thi thử Toán mức 9+',
+      subtitle: 'Tăng cường câu phân hóa Phần II ý d và bài toán thực tế Phần III.',
+      pill: 'Mục tiêu 9+',
       ratioLabel: 'NB 18% · TH 27% · VD 32% · VDC 23%',
       bars: [18, 27, 32, 23],
       topics: 'Trọng tâm: Tham số m hàm hợp, Tích phân ứng dụng, Hình Oxyz cực trị, Bayes',
-      time: 'Thời gian tạo: 21 giây'
+      time: '21 giây'
     }
   };
 
@@ -3106,6 +3310,8 @@ document.addEventListener('keydown', (e) => {
     matrixTimer = setTimeout(function () {
       document.getElementById('matrixTitle').textContent = cfg.title;
       document.getElementById('matrixSubtitle').textContent = cfg.subtitle;
+      var pillEl = document.getElementById('matrixLevelPill');
+      if (pillEl) pillEl.textContent = cfg.pill;
       document.getElementById('matrixRatioLabel').textContent = cfg.ratioLabel;
       document.getElementById('barNb').style.width = cfg.bars[0] + '%';
       document.getElementById('barTh').style.width = cfg.bars[1] + '%';
