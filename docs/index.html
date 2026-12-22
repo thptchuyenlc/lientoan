@@ -7,6 +7,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js" crossorigin="anonymous"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     /* Authentic Figma Community Aetherfield Light Editorial Tokens (for GitHub Pages & browsers) */
@@ -140,6 +142,63 @@
       font-size: 0.68em;
       line-height: 1.1;
       margin-right: 3px;
+    }
+    .math-bar {
+      display: inline-block;
+      border-top: 1px solid currentColor;
+      line-height: 1.05;
+      padding-top: 1px;
+    }
+    .math-lim {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.05;
+      margin: 0 3px;
+    }
+    .math-lim > span:last-child {
+      font-size: 0.68em;
+      margin-top: 1px;
+    }
+    .math-subsup {
+      display: inline-flex;
+      flex-direction: column;
+      justify-content: space-between;
+      vertical-align: middle;
+      font-size: 0.72em;
+      line-height: 1.02;
+      margin: 0 1px;
+    }
+    .math-cases {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+    }
+    .math-cases-brace {
+      font-size: 1.8em;
+      line-height: 1;
+      margin-right: 3px;
+      font-weight: 300;
+    }
+    .math-cases-rows {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 2px;
+      text-align: left;
+    }
+    /* KaTeX typography polish when real KaTeX is loaded */
+    .katex {
+      font-size: 1.06em;
+      line-height: 1.4;
+      color: inherit;
+    }
+    .katex-display {
+      margin: 0.6em 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px 0;
     }
     @media print {
       .no-print { display: none !important; }
@@ -1217,12 +1276,13 @@
   </div>
 
 <script>
-/* ==================== 1. INLINE MATH (LATEX -> HTML) RENDERER ==================== */
+/* ==================== 1. LATEX / MATHTYPE / KATEX MATH RENDERER ==================== */
 function esc(s) {
   return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
 function readBalanced(str, start) {
+  while (start < str.length && str[start] === ' ') start++;
   if (str[start] !== '{') return { content: str[start] || '', end: start + 1 };
   let depth = 0, out = '', i = start;
   while (i < str.length) {
@@ -1235,74 +1295,226 @@ function readBalanced(str, start) {
   return { content: out, end: i };
 }
 
+function normalizeMathTypeTex(tex) {
+  return String(tex || '')
+    .trim()
+    .replace(/\u2212/g, '-')
+    .replace(/\u2264/g, '\\le ')
+    .replace(/\u2265/g, '\\ge ')
+    .replace(/\u2260/g, '\\ne ')
+    .replace(/\u00b1/g, '\\pm ')
+    .replace(/\u00d7/g, '\\times ')
+    .replace(/\u221e/g, '\\infty ')
+    .replace(/\\dfrac(?![a-zA-Z])/g, '\\dfrac')
+    .replace(/\\tfrac(?![a-zA-Z])/g, '\\tfrac');
+}
+
 function convertTexChunk(tex) {
-  let s = tex.trim();
-  // Replace fractions \dfrac{a}{b} or \frac{a}{b}
+  const tokens = [];
+  const hold = (html) => {
+    const id = tokens.length;
+    tokens.push(html);
+    return `\uE000${id}\uE001`;
+  };
+  const restore = (str) => {
+    let out = str, guard = 0;
+    while (/\uE000(\d+)\uE001/.test(out) && guard++ < 15) {
+      out = out.replace(/\uE000(\d+)\uE001/g, (_, idx) => tokens[Number(idx)] ?? '');
+    }
+    return out;
+  };
+
+  let s = normalizeMathTypeTex(tex);
+
+  // \begin{cases} ... \end{cases}
+  s = s.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (_, body) => {
+    const rows = body.split(/\\\\/).map((r) => r.replace(/&/g, ' ').trim()).filter(Boolean);
+    const html = `<span class="math-cases"><span class="math-cases-brace">{</span><span class="math-cases-rows">${rows.map((r) => `<span>${convertTexChunk(r)}</span>`).join('')}</span></span>`;
+    return hold(html);
+  });
+
+  // Fractions: \dfrac, \frac, \tfrac
   let guard = 0;
-  while (/\\d?frac\{/.test(s) && guard++ < 20) {
-    const idx = s.search(/\\d?frac\{/);
+  while (/\\[dt]?frac\s*\{/.test(s) && guard++ < 25) {
+    const m = s.match(/\\[dt]?frac\s*\{/);
+    const idx = m.index;
     const braceStart = s.indexOf('{', idx);
     const num = readBalanced(s, braceStart);
     const den = readBalanced(s, num.end);
     const html = `<span class="math-frac"><span>${convertTexChunk(num.content)}</span><span>${convertTexChunk(den.content)}</span></span>`;
-    s = s.slice(0, idx) + html + s.slice(den.end);
+    s = s.slice(0, idx) + hold(html) + s.slice(den.end);
   }
-  // Replace \sqrt{...}
+
+  // Radicals: \sqrt[n]{...} and \sqrt{...}
   guard = 0;
-  while (/\\sqrt\{/.test(s) && guard++ < 15) {
-    const idx = s.indexOf('\\sqrt{');
-    const arg = readBalanced(s, idx + 5);
-    const html = `√<span class="math-sqrt">${convertTexChunk(arg.content)}</span>`;
-    s = s.slice(0, idx) + html + s.slice(arg.end);
-  }
-  // Replace \overrightarrow{...} and \vec{...}
-  guard = 0;
-  while (/\\(overrightarrow|vec)\{/.test(s) && guard++ < 15) {
-    const m = s.match(/\\(overrightarrow|vec)\{/);
+  while (/\\sqrt(?:\[[^\]]+\])?\s*\{/.test(s) && guard++ < 20) {
+    const m = s.match(/\\sqrt(?:\[([^\]]+)\])?\s*\{/);
     const idx = m.index;
-    const arg = readBalanced(s, idx + m[0].length - 1);
-    const html = `<span class="math-vec">${convertTexChunk(arg.content)}</span>`;
-    s = s.slice(0, idx) + html + s.slice(arg.end);
+    const rootIdx = m[1];
+    const braceStart = s.indexOf('{', idx);
+    const arg = readBalanced(s, braceStart);
+    const prefix = rootIdx ? `<sup style="font-size:0.65em;margin-right:-2px">${esc(rootIdx)}</sup>` : '';
+    const html = `${prefix}√<span class="math-sqrt">${convertTexChunk(arg.content)}</span>`;
+    s = s.slice(0, idx) + hold(html) + s.slice(arg.end);
   }
-  // Integrals \int_a^b
-  s = s.replace(/\\int_(\{[^}]+\}|[^\s^]+)\^(\{[^}]+\}|[^\s]+)/g, (_, low, up) => {
+
+  // Vectors: \overrightarrow{...} and \vec{...}
+  guard = 0;
+  while (/\\(overrightarrow|vec)\s*\{/.test(s) && guard++ < 20) {
+    const m = s.match(/\\(overrightarrow|vec)\s*\{/);
+    const idx = m.index;
+    const braceStart = s.indexOf('{', idx);
+    const arg = readBalanced(s, braceStart);
+    const html = `<span class="math-vec">${convertTexChunk(arg.content)}</span>`;
+    s = s.slice(0, idx) + hold(html) + s.slice(arg.end);
+  }
+
+  // Overbars / Bars: \overline{...} and \bar{...}
+  guard = 0;
+  while (/\\(overline|bar)\s*\{/.test(s) && guard++ < 20) {
+    const m = s.match(/\\(overline|bar)\s*\{/);
+    const idx = m.index;
+    const braceStart = s.indexOf('{', idx);
+    const arg = readBalanced(s, braceStart);
+    const html = `<span class="math-bar">${convertTexChunk(arg.content)}</span>`;
+    s = s.slice(0, idx) + hold(html) + s.slice(arg.end);
+  }
+
+  // Angles: \widehat{...}
+  guard = 0;
+  while (/\\widehat\s*\{/.test(s) && guard++ < 15) {
+    const m = s.match(/\\widehat\s*\{/);
+    const idx = m.index;
+    const braceStart = s.indexOf('{', idx);
+    const arg = readBalanced(s, braceStart);
+    const html = `∠${convertTexChunk(arg.content)}`;
+    s = s.slice(0, idx) + hold(html) + s.slice(arg.end);
+  }
+
+  // Limits: \lim_{...}
+  guard = 0;
+  while (/\\lim(?:\\limits)?_\{/.test(s) && guard++ < 15) {
+    const m = s.match(/\\lim(?:\\limits)?_\{/);
+    const idx = m.index;
+    const braceStart = s.indexOf('{', idx);
+    const sub = readBalanced(s, braceStart);
+    const html = `<span class="math-lim"><span style="font-style:normal">lim</span><span>${convertTexChunk(sub.content)}</span></span>`;
+    s = s.slice(0, idx) + hold(html) + s.slice(sub.end);
+  }
+
+  // Integrals: \int_a^b
+  s = s.replace(/\\int(?:\\limits)?_(\{[^}]+\}|[^\s^]+)\^(\{[^}]+\}|[^\s]+)/g, (_, low, up) => {
     const l = low.replace(/^\{|\}$/g, '');
     const u = up.replace(/^\{|\}$/g, '');
-    return `<span class="math-int"><span class="math-int-sym">∫</span><span class="math-int-bounds"><span>${convertTexChunk(u)}</span><span>${convertTexChunk(l)}</span></span></span>`;
+    return hold(`<span class="math-int"><span class="math-int-sym">∫</span><span class="math-int-bounds"><span>${convertTexChunk(u)}</span><span>${convertTexChunk(l)}</span></span></span>`);
   });
-  // \text{...} and \mathrm{...}
-  s = s.replace(/\\(?:text|mathrm)\{([^}]+)\}/g, '<span style="font-style:normal">$1</span>');
-  // Symbols
+
+  // \text{...}, \mathrm{...}, \mathbf{...}
+  guard = 0;
+  while (/\\(text|mathrm|mathbf)\s*\{/.test(s) && guard++ < 25) {
+    const m = s.match(/\\(text|mathrm|mathbf)\s*\{/);
+    const idx = m.index;
+    const kind = m[1];
+    const braceStart = s.indexOf('{', idx);
+    const arg = readBalanced(s, braceStart);
+    const weight = kind === 'mathbf' ? 'font-weight:700;' : '';
+    const html = `<span style="font-style:normal;${weight}">${esc(arg.content)}</span>`;
+    s = s.slice(0, idx) + hold(html) + s.slice(arg.end);
+  }
+
+  // Blackboard sets
+  s = s.replace(/\\mathbb\{([A-Z])\}/g, (_, c) => ({ R: 'ℝ', Z: 'ℤ', N: 'ℕ', Q: 'ℚ', C: 'ℂ' }[c] || c));
+
+  // Escape any raw HTML characters (<, >, &) in remaining math text BEFORE inserting HTML tags
+  s = esc(s);
+
+  // Math commands & symbols (use (?![a-zA-Z]) instead of \b so \log_2, \sin^2, \lim_, \int_ always match!)
   const syms = [
-    [/\\mathbb\{R\}/g, 'ℝ'], [/\\mathbb\{Z\}/g, 'ℤ'], [/\\mathbb\{N\}/g, 'ℕ'],
-    [/\\Leftrightarrow/g, ' ⇔ '], [/\\Rightarrow/g, ' ⇒ '], [/\\to/g, ' → '],
-    [/\\infty/g, '∞'], [/\\pi\b/g, 'π'], [/\\le\b/g, ' ≤ '], [/\\ge\b/g, ' ≥ '],
-    [/\\ne\b/g, ' ≠ '], [/\\approx/g, ' ≈ '], [/\\pm/g, ' ± '], [/\\cdot/g, '·'],
-    [/\\times/g, '×'], [/\\perp/g, ' ⊥ '], [/\\in\b/g, ' ∈ '], [/\\setminus/g, ' \\ '],
-    [/\\cap\b/g, ' ∩ '], [/\\cup\b/g, ' ∪ '], [/\\forall/g, '∀'], [/\\Delta/g, 'Δ'],
-    [/\\Omega/g, 'Ω'], [/\\widehat/g, '∠'], [/\\int\b/g, '∫'], [/\\lim\b/g, 'lim'],
-    [/\\max\b/g, 'max'], [/\\min\b/g, 'min'], [/\\log\b/g, 'log'], [/\\ln\b/g, 'ln'],
-    [/\\sin\b/g, 'sin'], [/\\cos\b/g, 'cos'], [/\\tan\b/g, 'tan'],
-    [/\\left\./g, ''], [/\\left/g, ''], [/\\right/g, ''],
-    [/\\,|\\;|\\!/g, ' '], [/\\\{/g, '{'], [/\\\}/g, '}'], [/\\%/g, '%'],
+    [/\\Leftrightarrow(?![a-zA-Z])/g, ' ⇔ '], [/\\Rightarrow(?![a-zA-Z])/g, ' ⇒ '],
+    [/\\leftarrow(?![a-zA-Z])/g, ' ← '], [/\\rightarrow(?![a-zA-Z])/g, ' → '], [/\\to(?![a-zA-Z])/g, ' → '],
+    [/\^\{\\circ\}|\^\\circ(?![a-zA-Z])/g, '°'], [/\\circ(?![a-zA-Z])/g, '°'],
+    [/\\infty(?![a-zA-Z])/g, '∞'], [/\\pi(?![a-zA-Z])/g, 'π'],
+    [/\\alpha(?![a-zA-Z])/g, 'α'], [/\\beta(?![a-zA-Z])/g, 'β'], [/\\gamma(?![a-zA-Z])/g, 'γ'],
+    [/\\varphi(?![a-zA-Z])/g, 'φ'], [/\\phi(?![a-zA-Z])/g, 'ϕ'], [/\\theta(?![a-zA-Z])/g, 'θ'],
+    [/\\omega(?![a-zA-Z])/g, 'ω'], [/\\lambda(?![a-zA-Z])/g, 'λ'],
+    [/\\Delta(?![a-zA-Z])/g, 'Δ'], [/\\Omega(?![a-zA-Z])/g, 'Ω'], [/\\triangle(?![a-zA-Z])/g, '△'],
+    [/\\le(?![a-zA-Z])/g, ' ≤ '], [/\\ge(?![a-zA-Z])/g, ' ≥ '], [/\\ne(?![a-zA-Z])/g, ' ≠ '],
+    [/\\approx(?![a-zA-Z])/g, ' ≈ '], [/\\equiv(?![a-zA-Z])/g, ' ≡ '], [/\\pm(?![a-zA-Z])/g, ' ± '],
+    [/\\cdot(?![a-zA-Z])/g, '·'], [/\\times(?![a-zA-Z])/g, '×'],
+    [/\\perp(?![a-zA-Z])/g, ' ⊥ '], [/\\parallel(?![a-zA-Z])/g, ' ∥ '],
+    [/\\in(?![a-zA-Z])/g, ' ∈ '], [/\\notin(?![a-zA-Z])/g, ' ∉ '],
+    [/\\subset(?![a-zA-Z])/g, ' ⊂ '], [/\\setminus(?![a-zA-Z])/g, ' \\ '],
+    [/\\cap(?![a-zA-Z])/g, ' ∩ '], [/\\cup(?![a-zA-Z])/g, ' ∪ '], [/\\mid(?![a-zA-Z])/g, ' | '],
+    [/\\forall(?![a-zA-Z])/g, '∀'], [/\\exists(?![a-zA-Z])/g, '∃'],
+    [/\\widehat(?![a-zA-Z])/g, '∠'], [/\\angle(?![a-zA-Z])/g, '∠'],
+    [/\\int(?![a-zA-Z])/g, '∫'], [/\\sum(?![a-zA-Z])/g, '∑'],
+    [/\\lim(?![a-zA-Z])/g, 'lim'], [/\\max(?![a-zA-Z])/g, 'max'], [/\\min(?![a-zA-Z])/g, 'min'],
+    [/\\log(?![a-zA-Z])/g, 'log'], [/\\ln(?![a-zA-Z])/g, 'ln'],
+    [/\\sin(?![a-zA-Z])/g, 'sin'], [/\\cos(?![a-zA-Z])/g, 'cos'], [/\\tan(?![a-zA-Z])/g, 'tan'], [/\\cot(?![a-zA-Z])/g, 'cot'],
+    [/\\displaystyle(?![a-zA-Z])/g, ''], [/\\limits(?![a-zA-Z])/g, ''],
+    [/\\left\./g, ''], [/\\right\./g, ''], [/\\left(?![a-zA-Z])/g, ''], [/\\right(?![a-zA-Z])/g, ''],
+    [/\\Big(?![a-zA-Z])/g, ''], [/\\big(?![a-zA-Z])/g, ''],
+    [/\\,|\\;|\\:|\\!/g, ' '], [/\\\{/g, '{'], [/\\\}/g, '}'], [/\\%/g, '%'],
   ];
   for (const [re, rep] of syms) s = s.replace(re, rep);
-  // Superscripts & subscripts
-  s = s.replace(/\^\{([^}]+)\}/g, '<sup>$1</sup>').replace(/\^([a-zA-Z0-9'+\-])/g, '<sup>$1</sup>');
-  s = s.replace(/_\{([^}]+)\}/g, '<sub>$1</sub>').replace(/_([a-zA-Z0-9])/g, '<sub>$1</sub>');
-  return `<span class="math-expr">${s}</span>`;
+
+  // Stacked sub+sup pairs (e.g. \log_2^2, C_n^k, [x^3]_0^2)
+  s = s.replace(/_(\{[^}]+\}|[a-zA-Z0-9'+\-])\^(\{[^}]+\}|[a-zA-Z0-9'+\-])/g, (_, sub, sup) =>
+    hold(`<span class="math-subsup"><span>${sup.replace(/^\{|\}$/g, '')}</span><span>${sub.replace(/^\{|\}$/g, '')}</span></span>`)
+  );
+  s = s.replace(/\^(\{[^}]+\}|[a-zA-Z0-9'+\-])_(\{[^}]+\}|[a-zA-Z0-9'+\-])/g, (_, sup, sub) =>
+    hold(`<span class="math-subsup"><span>${sup.replace(/^\{|\}$/g, '')}</span><span>${sub.replace(/^\{|\}$/g, '')}</span></span>`)
+  );
+
+  // Single superscripts & subscripts
+  s = s.replace(/\^\{([^}]+)\}/g, (_, v) => hold(`<sup>${v}</sup>`))
+       .replace(/\^([a-zA-Z0-9'+\-])/g, (_, v) => hold(`<sup>${v}</sup>`));
+  s = s.replace(/_\{([^}]+)\}/g, (_, v) => hold(`<sub>${v}</sub>`))
+       .replace(/_([a-zA-Z0-9])/g, (_, v) => hold(`<sub>${v}</sub>`));
+
+  return `<span class="math-expr">${restore(s)}</span>`;
+}
+
+function renderTexEngine(tex, displayMode) {
+  const cleanTex = normalizeMathTypeTex(tex);
+  if (typeof window !== 'undefined' && window.katex && typeof window.katex.renderToString === 'function') {
+    try {
+      return window.katex.renderToString(cleanTex, {
+        displayMode: !!displayMode,
+        throwOnError: false,
+        strict: false,
+        trust: false,
+      });
+    } catch (_) {
+      // Fall through to pure HTML fallback
+    }
+  }
+  const html = convertTexChunk(cleanTex);
+  return displayMode ? `<div class="my-1.5 text-center">${html}</div>` : html;
 }
 
 function renderMathText(raw) {
-  const safe = esc(raw);
-  return safe.replace(/\$\$([\s\S]+?)\$\$|\$([^$]+?)\$/g, (_, block, inline) => {
-    const html = convertTexChunk(block || inline);
-    return block ? `<div class="my-1.5 text-center">${html}</div>` : html;
-  });
+  const input = String(raw ?? '');
+  // Supports $$...$$, \[...\], $...$, \(...\) (standard LaTeX + MathType exports)
+  const re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(input)) !== null) {
+    if (m.index > last) out += esc(input.slice(last, m.index));
+    const displayTex = m[1] ?? m[2];
+    const inlineTex = m[3] ?? m[4];
+    if (displayTex !== undefined) {
+      out += renderTexEngine(displayTex, true);
+    } else {
+      out += renderTexEngine(inlineTex, false);
+    }
+    last = re.lastIndex;
+  }
+  if (last < input.length) out += esc(input.slice(last));
+  return out;
 }
 
 /* ==================== 2. CURRICULUM, MATRICES & SEED DATA ==================== */
-const STORE_KEY = 'toanthi_1246_standalone_v1';
+const STORE_KEY = 'toanthi_1246_standalone_v2';
 
 const TOPICS = [
   { id: 't12_hamso', grade: 12, name: 'Ứng dụng đạo hàm khảo sát & vẽ đồ thị hàm số', short: 'Hàm số 12' },
@@ -1355,11 +1567,11 @@ const WEB_SOURCES = [
 
 const WEB_PACKS = {
   mathvn: [
-    { topic_id: 't12_hamso', skill_id: 'sk_gtln_gtnn', type: 'SHORT_ANSWER', diff: 'VD', content: 'Một doanh nghiệp sản xuất $x$ sản phẩm ($0<x\\le 2000$) có doanh thu $F(x)=2000x-x^2$ và chi phí $G(x)=x^2+1440x+50$ (nghìn đồng). Cần sản xuất bao nhiêu sản phẩm để lợi nhuận lớn nhất?', payload: { answer: '140' }, explain: 'Lợi nhuận $L(x)=-2x^2+560x-50$. Đạt cực đại tại $x = 560/4 = 140$.', sourceUrl: 'https://www.mathvn.com/p/de-thi-thu-toan.html' },
+    { topic_id: 't12_hamso', skill_id: 'sk_gtln_gtnn', type: 'SHORT_ANSWER', diff: 'VD', content: 'Một doanh nghiệp sản xuất $x$ sản phẩm ($0<x\\le 2000$) có doanh thu $F(x)=2000x-x^2$ và chi phí $G(x)=x^2+1440x+50$ (nghìn đồng). Cần sản xuất bao nhiêu sản phẩm để lợi nhuận lớn nhất?', payload: { answer: '140' }, explain: 'Lợi nhuận $L(x)=-2x^2+560x-50$. Đạt cực đại tại $x = \\dfrac{560}{4} = 140$.', sourceUrl: 'https://www.mathvn.com/p/de-thi-thu-toan.html' },
     { topic_id: 't12_tichphan', skill_id: 'sk_ungdung_tp', type: 'MCQ', diff: 'TH', content: 'Diện tích hình phẳng giới hạn bởi $y = x^2 - 4x + 3$, trục hoành và $x=1, x=3$ bằng:', payload: { options: [{k:'A',t:'$\\dfrac{4}{3}$'},{k:'B',t:'$\\dfrac{2}{3}$'},{k:'C',t:'$\\dfrac{8}{3}$'},{k:'D',t:'$4$'}], correct: 'A' }, explain: '$S = -\\int_1^3 (x^2-4x+3)\\,\\mathrm{d}x = \\dfrac{4}{3}$.', sourceUrl: 'https://www.mathvn.com/p/de-thi-thu-toan.html' },
   ],
   toanmath: [
-    { topic_id: 't12_xacsuat', skill_id: 'sk_bayes', type: 'SHORT_ANSWER', diff: 'VD', content: 'Hộp có $6$ bi đỏ và $4$ bi xanh. Lấy liên tiếp $2$ bi không hoàn lại. Tính xác suất lần $2$ lấy được bi đỏ biết lần $1$ lấy được bi xanh (làm tròn đến hàng phần trăm).', payload: { answer: '0.67' }, explain: 'Còn $6$ đỏ và $3$ xanh nên $P = 6/9 \\approx 0,67$.', sourceUrl: 'https://toanmath.com/de-thi-thu-thpt-mon-toan' },
+    { topic_id: 't12_xacsuat', skill_id: 'sk_bayes', type: 'SHORT_ANSWER', diff: 'VD', content: 'Hộp có $6$ bi đỏ và $4$ bi xanh. Lấy liên tiếp $2$ bi không hoàn lại. Tính xác suất lần $2$ lấy được bi đỏ biết lần $1$ lấy được bi xanh (làm tròn đến hàng phần trăm).', payload: { answer: '0.67' }, explain: 'Còn $6$ đỏ và $3$ xanh nên $P = \\dfrac{6}{9} = \\dfrac{2}{3} \\approx 0,67$.', sourceUrl: 'https://toanmath.com/de-thi-thu-thpt-mon-toan' },
     { topic_id: 't12_thongke', skill_id: 'sk_ghepnhom', type: 'MCQ', diff: 'NB', content: 'Mẫu số liệu ghép nhóm có độ lệch chuẩn bằng $2,5$. Phương sai của mẫu bằng:', payload: { options: [{k:'A',t:'$6,25$'},{k:'B',t:'$5,0$'},{k:'C',t:'$1,58$'},{k:'D',t:'$12,5$'}], correct: 'A' }, explain: '$s^2 = 2,5^2 = 6,25$.', sourceUrl: 'https://toanmath.com/de-thi-thu-thpt-mon-toan' },
   ],
   vndoc: [
@@ -1392,7 +1604,7 @@ function makeSeedQuestions() {
   });
 
   const list = [
-    // --- PHẦN I: 24 MCQ (NB: 10, TH: 8, VD: 6) có cặp tương tự ---
+    // --- PHẦN I: 26 MCQ (NB: 12, TH: 8, VD: 6) có cặp tương tự ---
     M('m01','t12_hamso','sk_don_dieu','NB','Cho hàm số $y=f(x)$ có đạo hàm $f\'(x)=x(x-2)$. Hàm số nghịch biến trên khoảng nào?',['$(0; 2)$','$(-\\infty; 0)$','$(2; +\\infty)$','$(-2; 0)$'],'A','$f\'(x)<0 \\Leftrightarrow 0<x<2$.'),
     M('m02','t12_hamso','sk_don_dieu','NB','Cho hàm số $y=g(x)$ có đạo hàm $g\'(x)=(x+1)(x-3)$. Hàm số nghịch biến trên khoảng nào?',['$(-1; 3)$','$(3; +\\infty)$','$(-\\infty; -1)$','$(0; 4)$'],'A','$g\'(x)<0 \\Leftrightarrow -1<x<3$.'),
     M('m03','t12_hamso','sk_tiemcan','NB','Tiệm cận đứng của đồ thị $y=\\dfrac{2x+1}{x-3}$ là đường thẳng:',['$x=3$','$x=2$','$y=2$','$x=-3$'],'A','Mẫu bằng $0$ tại $x=3$.'),
@@ -1401,26 +1613,26 @@ function makeSeedQuestions() {
     M('m06','t12_tichphan','sk_tichphan_cb','NB','Họ nguyên hàm của $f(x)=\\cos x + 4x^3$ là:',['$\\sin x + x^4 + C$','$-\\sin x + x^4 + C$','$\\sin x + 12x^2 + C$','$\\cos x + x^4 + C$'],'A','Nguyên hàm của $\\cos x$ là $\\sin x$, của $4x^3$ là $x^4$.'),
     M('m07','t12_oxyz_vecto','sk_vecto_oxyz','NB','Trong không gian $Oxyz$, cho $\\vec{a}=(1;-2;3)$ và $\\vec{b}=(2;1;-1)$. Tọa độ $\\vec{a}+\\vec{b}$ là:',['$(3;-1;2)$','$(-1;-3;4)$','$(3;1;2)$','$(2;-2;-3)$'],'A','Cộng từng tọa độ: $(1+2;-2+1;3-1)=(3;-1;2)$.'),
     M('m08','t12_oxyz_pt','sk_matphang_dt','NB','Một vectơ pháp tuyến của mặt phẳng $(P): 3x-2y+z-5=0$ là:',['$\\vec{n}=(3;-2;1)$','$\\vec{n}=(3;2;1)$','$\\vec{n}=(3;-2;-5)$','$\\vec{n}=(-2;1;-5)$'],'A','Hệ số $x,y,z$ là $(3;-2;1)$.'),
-    M('m09','t12_oxyz_pt','sk_matcau','NB','Mặt cầu $(x-1)^2+(y+2)^2+(z-3)^2=16$ có tâm $I$ và bán kính $R$ là:',['$I(1;-2;3), R=4$','$I(-1;2;-3), R=4$','$I(1;-2;3), R=16$','$I(-1;2;-3), R=16$'],'A','Tâm $I(1;-2;3)$, $R=\\sqrt{16}=4$.'),
+    M('m09','t12_oxyz_pt','sk_matcau','NB','Mặt cầu $(x-1)^2+(y+2)^2+(z-3)^2=16$ có tâm $I$ và bán kính $R$ là:',['$I(1;-2;3),\\; R=4$','$I(-1;2;-3),\\; R=4$','$I(1;-2;3),\\; R=16$','$I(-1;2;-3),\\; R=16$'],'A','Tâm $I(1;-2;3)$, $R=\\sqrt{16}=4$.'),
     M('m10','t11_mulog','sk_pt_mulog','NB','Tập xác định của hàm số $y=\\log_2(x-3)$ là:',['$(3;+\\infty)$','$[3;+\\infty)$','$(0;+\\infty)$','$\\mathbb{R}\\setminus\\{3\\}$'],'A','Điều kiện $x-3>0 \\Leftrightarrow x>3$.'),
-    M('m11','t11_dayso','sk_csc_csn','NB','Cấp số cộng $(u_n)$ có $u_1=3, d=4$. Giá trị $u_5$ bằng:',['$19$','$23$','$15$','$12$'],'A','$u_5 = 3 + 4\\cdot 4 = 19$.'),
+    M('m11','t11_dayso','sk_csc_csn','NB','Cấp số cộng $(u_n)$ có $u_1=3,\\; d=4$. Giá trị $u_5$ bằng:',['$19$','$23$','$15$','$12$'],'A','$u_5 = 3 + 4\\cdot 4 = 19$.'),
     M('m12','t12_thongke','sk_ghepnhom','NB','Mẫu số liệu ghép nhóm có đầu mút nhỏ nhất $10$ và lớn nhất $60$. Khoảng biến thiên bằng:',['$50$','$70$','$35$','$10$'],'A','$R = 60 - 10 = 50$.'),
     // TH
-    M('m13','t12_hamso','sk_cuctri','TH','Giá trị cực tiểu của hàm số $y=x^3-3x^2+4$ bằng:',['$0$','$4$','$2$','$-2$'],'A','$y\'=3x^2-6x=0 \\Rightarrow x=2$ là cực tiểu, $y(2)=0$.'),
-    M('m14','t12_hamso','sk_cuctri','TH','Giá trị cực đại của hàm số $y=-x^3+3x+2$ bằng:',['$4$','$0$','$1$','$2$'],'A','$y\'=-3x^2+3=0 \\Rightarrow x=1$ là cực đại, $y(1)=4$.'),
-    M('m15','t12_tichphan','sk_tichphan_cb','TH','Nếu $\\int_1^3 f(x)\\,\\mathrm{d}x=5$ và $\\int_1^3 g(x)\\,\\mathrm{d}x=-2$ thì $\\int_1^3[2f(x)-3g(x)]\\,\\mathrm{d}x$ bằng:',['$16$','$4$','$13$','$-4$'],'A','$2(5)-3(-2)=16$.'),
-    M('m16','t12_tichphan','sk_tichphan_cb','TH','Giá trị tích phân $I=\\int_0^2(3x^2+1)\\,\\mathrm{d}x$ bằng:',['$10$','$8$','$12$','$6$'],'A','$[x^3+x]_0^2 = 8+2=10$.'),
-    M('m17','t12_oxyz_pt','sk_matphang_dt','TH','Khoảng cách từ $M(1;2;-1)$ đến $(P): 2x-2y+z+5=0$ bằng:',['$\\dfrac{2}{3}$','$2$','$\\dfrac{4}{3}$','$1$'],'A','$d = |2-4-1+5|/\\sqrt{4+4+1} = 2/3$.'),
-    M('m18','t12_xacsuat','sk_bayes','TH','Cho $P(B)=0,5$ và $P(A\\cap B)=0,2$. Xác suất có điều kiện $P(A|B)$ bằng:',['$0,4$','$0,5$','$0,2$','$0,8$'],'A','$P(A|B)=0,2/0,5=0,4$.'),
-    M('m19','t12_xacsuat','sk_bayes','TH','Cho $P(B)=0,6$ và $P(A\\cap B)=0,18$. Xác suất $P(A|B)$ bằng:',['$0,3$','$0,42$','$0,18$','$0,78$'],'A','$P(A|B)=0,18/0,6=0,3$.'),
-    M('m20','t11_mulog','sk_pt_mulog','TH','Nghiệm của phương trình $2^{2x-1}=32$ là:',['$x=3$','$x=2$','$x=2,5$','$x=4$'],'A','$2x-1=5 \\Leftrightarrow x=3$.'),
+    M('m13','t12_hamso','sk_cuctri','TH','Giá trị cực tiểu của hàm số $y=x^3-3x^2+4$ bằng:',['$0$','$4$','$2$','$-2$'],'A','$y\'=3x^2-6x=0 \\Rightarrow x=2$ là điểm cực tiểu, $y(2)=0$.'),
+    M('m14','t12_hamso','sk_cuctri','TH','Giá trị cực đại của hàm số $y=-x^3+3x+2$ bằng:',['$4$','$0$','$1$','$2$'],'A','$y\'=-3x^2+3=0 \\Rightarrow x=1$ là điểm cực đại, $y(1)=4$.'),
+    M('m15','t12_tichphan','sk_tichphan_cb','TH','Nếu $\\int_1^3 f(x)\\,\\mathrm{d}x=5$ và $\\int_1^3 g(x)\\,\\mathrm{d}x=-2$ thì $\\int_1^3\\left[2f(x)-3g(x)\\right]\\,\\mathrm{d}x$ bằng:',['$16$','$4$','$13$','$-4$'],'A','$2\\cdot 5 - 3\\cdot(-2) = 16$.'),
+    M('m16','t12_tichphan','sk_tichphan_cb','TH','Giá trị tích phân $I=\\int_0^2(3x^2+1)\\,\\mathrm{d}x$ bằng:',['$10$','$8$','$12$','$6$'],'A','$I = \\left.(x^3+x)\\right|_0^2 = 8+2=10$.'),
+    M('m17','t12_oxyz_pt','sk_matphang_dt','TH','Khoảng cách từ $M(1;2;-1)$ đến $(P): 2x-2y+z+5=0$ bằng:',['$\\dfrac{2}{3}$','$2$','$\\dfrac{4}{3}$','$1$'],'A','$d = \\dfrac{|2-4-1+5|}{\\sqrt{2^2+(-2)^2+1^2}} = \\dfrac{2}{3}$.'),
+    M('m18','t12_xacsuat','sk_bayes','TH','Cho $P(B)=0,5$ và $P(A\\cap B)=0,2$. Xác suất có điều kiện $P(A\\mid B)$ bằng:',['$0,4$','$0,5$','$0,2$','$0,8$'],'A','$P(A\\mid B) = \\dfrac{0,2}{0,5} = 0,4$.'),
+    M('m19','t12_xacsuat','sk_bayes','TH','Cho $P(B)=0,6$ và $P(A\\cap B)=0,18$. Xác suất $P(A\\mid B)$ bằng:',['$0,3$','$0,42$','$0,18$','$0,78$'],'A','$P(A\\mid B) = \\dfrac{0,18}{0,6} = 0,3$.'),
+    M('m20','t11_mulog','sk_pt_mulog','TH','Nghiệm của phương trình $2^{2x-1}=32$ là:',['$x=3$','$x=2$','$x=2,5$','$x=4$'],'A','$2^{2x-1}=2^5 \\Leftrightarrow 2x-1=5 \\Leftrightarrow x=3$.'),
     // VD
     M('m21','t12_hamso','sk_tiemcan','VD','Đường tiệm cận xiên của $y=\\dfrac{2x^2-3x+4}{x-1}$ là:',['$y=2x-1$','$y=2x+1$','$y=2x-3$','$y=x-1$'],'A','$y=2x-1+\\dfrac{3}{x-1}$.'),
     M('m22','t12_hamso','sk_tiemcan','VD','Đường tiệm cận xiên của $y=\\dfrac{x^2+3x+5}{x+1}$ là:',['$y=x+2$','$y=x+3$','$y=x-2$','$y=2x+1$'],'A','$y=x+2+\\dfrac{3}{x+1}$.'),
-    M('m23','t12_tichphan','sk_ungdung_tp','VD','Thể tích khối tròn xoay khi quay $y=\\sqrt{x}, y=0, x=1, x=4$ quanh $Ox$ bằng:',['$\\dfrac{15\\pi}{2}$','$\\dfrac{15}{2}$','$\\dfrac{14\\pi}{3}$','$8\\pi$'],'A','$V=\\pi\\int_1^4 x\\,\\mathrm{d}x = 15\\pi/2$.'),
-    M('m24','t12_xacsuat','sk_bayes','VD','Hai phân xưởng I (60%), II (40%) có tỉ lệ phế phẩm lần lượt 2% và 5%. Xác suất chọn ngẫu nhiên 1 sản phẩm bị lỗi là:',['$0,032$','$0,035$','$0,07$','$0,028$'],'A','$0,6\\cdot 0,02 + 0,4\\cdot 0,05 = 0,032$.'),
-    M('m25','t11_mulog','sk_pt_mulog','VD','Tổng các nghiệm của $\\log_2^2 x - 5\\log_2 x + 6 = 0$ bằng:',['$12$','$5$','$32$','$10$'],'A','$\\log_2 x \\in \\{2;3\\} \\Rightarrow x \\in \\{4;8\\} \\Rightarrow 4+8=12$.'),
-    M('m26','t12_hamso','sk_don_dieu','VD','Có bao nhiêu giá trị nguyên $m$ để $y=\\dfrac{1}{3}x^3-mx^2+(m+2)x-1$ đồng biến trên $\\mathbb{R}$?',['$4$','$3$','$5$','$2$'],'A','$\\Delta\'=m^2-m-2\\le 0 \\Leftrightarrow m\\in\\{-1,0,1,2\\}$ (4 giá trị).'),
+    M('m23','t12_tichphan','sk_ungdung_tp','VD','Thể tích khối tròn xoay khi quay hình phẳng giới hạn bởi $y=\\sqrt{x},\\; y=0,\\; x=1,\\; x=4$ quanh trục $Ox$ bằng:',['$\\dfrac{15\\pi}{2}$','$\\dfrac{15}{2}$','$\\dfrac{14\\pi}{3}$','$8\\pi$'],'A','$V = \\pi\\int_1^4 x\\,\\mathrm{d}x = \\dfrac{15\\pi}{2}$.'),
+    M('m24','t12_xacsuat','sk_bayes','VD','Hai phân xưởng I ($60\\%$), II ($40\\%$) có tỉ lệ phế phẩm lần lượt $2\\%$ và $5\\%$. Xác suất chọn ngẫu nhiên $1$ sản phẩm bị lỗi là:',['$0,032$','$0,035$','$0,07$','$0,028$'],'A','$P = 0,6\\cdot 0,02 + 0,4\\cdot 0,05 = 0,032$.'),
+    M('m25','t11_mulog','sk_pt_mulog','VD','Tổng các nghiệm của $\\log_2^2 x - 5\\log_2 x + 6 = 0$ bằng:',['$12$','$5$','$32$','$10$'],'A','$\\log_2 x \\in \\{2;\\,3\\} \\Rightarrow x \\in \\{4;\\,8\\} \\Rightarrow 4+8=12$.'),
+    M('m26','t12_hamso','sk_don_dieu','VD','Có bao nhiêu giá trị nguyên $m$ để $y=\\dfrac{1}{3}x^3-mx^2+(m+2)x-1$ đồng biến trên $\\mathbb{R}$?',['$4$','$3$','$5$','$2$'],'A','$\\Delta\'=m^2-m-2\\le 0 \\Leftrightarrow m\\in\\{-1;\\,0;\\,1;\\,2\\}$ ($4$ giá trị).'),
 
     // --- PHẦN II: 10 ĐÚNG / SAI (40 Ý) ---
     TF('tf01','t12_hamso','sk_cuctri','NB','Cho hàm số $f(x)=x^3-3x^2+2$. Xét tính đúng sai:',[
@@ -1441,7 +1653,7 @@ function makeSeedQuestions() {
       ['Độ dài $AB=2\\sqrt{2}$.', false],
       ['Mặt cầu đường kính $AB$ có $R^2=3$.', true],
     ],'$AB=\\sqrt{4+4+4}=2\\sqrt{3} \\Rightarrow R=\\sqrt{3}$.'),
-    TF('tf04','t12_thongke','sk_ghepnhom','TH','Thời gian tự học (phút) của 40 HS: $[30;60)$ có 8 HS, $[60;90)$ có 12 HS, $[90;120)$ có 14 HS, $[120;150)$ có 6 HS:',[
+    TF('tf04','t12_thongke','sk_ghepnhom','TH','Thời gian tự học (phút) của $40$ HS: $[30;60)$ có $8$ HS, $[60;90)$ có $12$ HS, $[90;120)$ có $14$ HS, $[120;150)$ có $6$ HS:',[
       ['Khoảng biến thiên là $120$ phút.', true],
       ['Nhóm chứa tứ phân vị $Q_1$ là $[60;90)$.', true],
       ['Giá trị trung bình là $90$ phút.', false],
@@ -1452,59 +1664,59 @@ function makeSeedQuestions() {
       ['Điểm $M(1;-1;2)$ thuộc $d$.', true],
       ['Đường thẳng $d$ vuông góc với $(P)$.', true],
       ['Giao điểm của $d$ và $(P)$ là $H(3;-2;4)$.', false],
-    ],'Thay $t$ vào $(P)$ được $9t-2=0 \\Rightarrow t=2/9$.'),
+    ],'Thay tham số $t$ vào $(P)$ được $9t-2=0 \\Rightarrow t=\\dfrac{2}{9}$.'),
     TF('tf06','t12_tichphan','sk_ungdung_tp','TH','Một vật chuyển động thẳng với vận tốc $v(t)=3t^2+2t$ (m/s), $t\\ge 0$:',[
       ['Gia tốc tại thời điểm $t$ là $a(t)=6t+2$.', true],
       ['Vận tốc tại $t=2$ giây là $16$ m/s.', true],
       ['Quãng đường đi trong $2$ giây đầu là $12$ m.', true],
-      ['Quãng đường từ giây thứ $1$ đến giây $3$ là $36$ m.', false],
-    ],'$\\int_1^3(3t^2+2t)\\,\\mathrm{d}t = 36-2 = 34$ m.'),
-    TF('tf07','t12_xacsuat','sk_bayes','VD','Tỉ lệ mắc bệnh X là 2%. Test có độ nhạy 95% và dương tính giả 5%. Chọn ngẫu nhiên 1 người test:',[
+      ['Quãng đường từ giây thứ $1$ đến giây thứ $3$ là $36$ m.', false],
+    ],'$S = \\int_1^3(3t^2+2t)\\,\\mathrm{d}t = \\left.(t^3+t^2)\\right|_1^3 = 36-2 = 34\\text{ m}$.'),
+    TF('tf07','t12_xacsuat','sk_bayes','VD','Tỉ lệ mắc bệnh X là $2\\%$. Test có độ nhạy $95\\%$ và dương tính giả $5\\%$. Chọn ngẫu nhiên $1$ người test:',[
       ['Xác suất không mắc bệnh là $0,98$.', true],
       ['Xác suất mắc bệnh và dương tính là $0,019$.', true],
       ['Xác suất test dương tính là $0,068$.', true],
       ['Biết dương tính, xác suất thực sự mắc bệnh lớn hơn $50\\%$.', false],
-    ],'Theo Bayes: $P(B|+)=0,019/0,068 \\approx 27,94\\% < 50\\%$.'),
-    TF('tf08','t12_xacsuat','sk_bayes','VD','Hai dây chuyền A (70%) và B (30%) có tỉ lệ đạt chuẩn 96% và 90%. Chọn ngẫu nhiên 1 sản phẩm:',[
+    ],'Theo Bayes: $P(B\\mid +)=\\dfrac{0,019}{0,068} \\approx 27,94\\% < 50\\%$.'),
+    TF('tf08','t12_xacsuat','sk_bayes','VD','Hai dây chuyền A ($70\\%$) và B ($30\\%$) có tỉ lệ đạt chuẩn $96\\%$ và $90\\%$. Chọn ngẫu nhiên $1$ sản phẩm:',[
       ['Xác suất sản phẩm thuộc A là $0,7$.', true],
       ['Xác suất không đạt chuẩn biết thuộc B là $0,1$.', true],
       ['Xác suất đạt chuẩn của công ty là $0,942$.', true],
       ['Biết sản phẩm lỗi, xác suất thuộc A lớn hơn $0,5$.', false],
-    ],'$P(A|\\text{lỗi}) = 0,028/0,058 \\approx 0,483 < 0,5$.'),
+    ],'$P(A\\mid \\text{lỗi}) = \\dfrac{0,028}{0,058} \\approx 0,483 < 0,5$.'),
     TF('tf09','t12_hamso','sk_gtln_gtnn','VD','Xây bể nước hình trụ không nắp thể tích $64\\pi\\text{ m}^3$, bán kính $r$, chiều cao $h$:',[
       ['Chiều cao $h=\\dfrac{64}{r^2}$.', true],
       ['Diện tích vật liệu $S(r)=\\pi r^2 + \\dfrac{128\\pi}{r}$.', true],
-      ['Diện tích nhỏ nhất khi $r=4$ m.', true],
+      ['Diện tích nhỏ nhất khi $r=4\\text{ m}$.', true],
       ['Khi tối ưu thì chiều cao gấp đôi bán kính.', false],
-    ],'Khi $r=4$ thì $h=64/16=4=r$.'),
-    TF('tf10','t12_oxyz_pt','sk_matcau','VDC','Trạm radar đặt tại $I(1;-2;3)$ bán kính phủ sóng $R=5$ km. Máy bay bay từ $A(-2;2;3)$ đến $B(4;2;3)$:',[
+    ],'Khi $r=4$ thì $h=\\dfrac{64}{16}=4=r$.'),
+    TF('tf10','t12_oxyz_pt','sk_matcau','VDC','Trạm radar đặt tại $I(1;-2;3)$ bán kính phủ sóng $R=5\\text{ km}$. Máy bay bay từ $A(-2;2;3)$ đến $B(4;2;3)$:',[
       ['Mặt cầu phủ sóng: $(x-1)^2+(y+2)^2+(z-3)^2=25$.', true],
       ['Tại $A$, máy bay ở đúng biên vùng phủ sóng.', true],
-      ['Khoảng cách ngắn nhất từ radar tới đường bay là $4$ km.', true],
-      ['Quãng đường bay trong vùng phủ sóng dài $8$ km.', false],
-    ],'Độ dài dây cung $= 2\\sqrt{25-16} = 6$ km.'),
+      ['Khoảng cách ngắn nhất từ radar tới đường bay là $4\\text{ km}$.', true],
+      ['Quãng đường bay trong vùng phủ sóng dài $8\\text{ km}$.', false],
+    ],'Độ dài dây cung $= 2\\sqrt{25-16} = 6\\text{ km}$.'),
 
     // --- PHẦN III: 14 TRẢ LỜI NGẮN ---
-    SA('sa01','t12_tichphan','sk_tichphan_cb','NB','Tính giá trị tích phân $I = \\int_0^2 (3x^2 + 2x)\\,\\mathrm{d}x$.','12','$[x^3+x^2]_0^2 = 8+4=12$.'),
-    SA('sa02','t12_tichphan','sk_tichphan_cb','NB','Tính giá trị tích phân $J = \\int_1^3 (2x + 1)\\,\\mathrm{d}x$.','10','$[x^2+x]_1^3 = 12-2=10$.'),
-    SA('sa03','t12_oxyz_vecto','sk_vecto_oxyz','NB','Trong $Oxyz$, cho $\\vec{u}=(2;-1;3)$ và $\\vec{v}=(4;2;-1)$. Tính $\\vec{u}\\cdot\\vec{v}$.','3','$2(4)+(-1)(2)+3(-1)=3$.'),
-    SA('sa04','t12_oxyz_vecto','sk_vecto_oxyz','NB','Trong $Oxyz$, cho $\\vec{a}=(3;2;-2)$ và $\\vec{b}=(1;-3;-4)$. Tính $\\vec{a}\\cdot\\vec{b}$.','5','$3(1)+2(-3)+(-2)(-4)=5$.'),
-    SA('sa05','t12_hamso','sk_cuctri','TH','Cho $y=x^3-3x^2-9x+5$ có hai điểm cực trị $x_1, x_2$. Tính $x_1^2+x_2^2$.','10','$x_1=-1, x_2=3 \\Rightarrow 1+9=10$.'),
-    SA('sa06','t12_hamso','sk_cuctri','TH','Cho $y=x^3-6x^2+9x+2$. Tính hiệu giữa giá trị cực đại và giá trị cực tiểu.','4','$y(1)=6, y(3)=2 \\Rightarrow 6-2=4$.'),
-    SA('sa07','t12_oxyz_pt','sk_matphang_dt','TH','Tính khoảng cách từ $A(2;-1;3)$ đến mặt phẳng $(P): 2x-y+2z-5=0$.','2','$d = |4+1+6-5|/3 = 2$.'),
-    SA('sa08','t12_thongke','sk_ghepnhom','TH','Đo chiều cao 20 cây: $[10;20)$ có 4 cây, $[20;30)$ có 10 cây, $[30;40)$ có 6 cây. Tính chiều cao trung bình (cm).','26','$(4\\cdot 15+10\\cdot 25+6\\cdot 35)/20 = 26$.'),
-    SA('sa09','t12_tichphan','sk_ungdung_tp','VD','Cổng parabol rộng $4$ m, cao $4$ m. Tính diện tích mặt cổng ($\\text{m}^2$, làm tròn hàng phần mười).','10.7','$S=\\int_{-2}^2(4-x^2)\\,\\mathrm{d}x=32/3\\approx 10,7$.'),
+    SA('sa01','t12_tichphan','sk_tichphan_cb','NB','Tính giá trị tích phân $I = \\int_0^2 (3x^2 + 2x)\\,\\mathrm{d}x$.','12','$I = \\left.(x^3+x^2)\\right|_0^2 = 8+4=12$.'),
+    SA('sa02','t12_tichphan','sk_tichphan_cb','NB','Tính giá trị tích phân $J = \\int_1^3 (2x + 1)\\,\\mathrm{d}x$.','10','$J = \\left.(x^2+x)\\right|_1^3 = 12-2=10$.'),
+    SA('sa03','t12_oxyz_vecto','sk_vecto_oxyz','NB','Trong $Oxyz$, cho $\\vec{u}=(2;-1;3)$ và $\\vec{v}=(4;2;-1)$. Tính $\\vec{u}\\cdot\\vec{v}$.','3','$\\vec{u}\\cdot\\vec{v} = 2\\cdot 4+(-1)\\cdot 2+3\\cdot(-1)=3$.'),
+    SA('sa04','t12_oxyz_vecto','sk_vecto_oxyz','NB','Trong $Oxyz$, cho $\\vec{a}=(3;2;-2)$ và $\\vec{b}=(1;-3;-4)$. Tính $\\vec{a}\\cdot\\vec{b}$.','5','$\\vec{a}\\cdot\\vec{b} = 3\\cdot 1+2\\cdot(-3)+(-2)\\cdot(-4)=5$.'),
+    SA('sa05','t12_hamso','sk_cuctri','TH','Cho $y=x^3-3x^2-9x+5$ có hai điểm cực trị $x_1,\\; x_2$. Tính $x_1^2+x_2^2$.','10','$x_1=-1,\\; x_2=3 \\Rightarrow x_1^2+x_2^2 = 1+9=10$.'),
+    SA('sa06','t12_hamso','sk_cuctri','TH','Cho $y=x^3-6x^2+9x+2$. Tính hiệu giữa giá trị cực đại và giá trị cực tiểu.','4','$y(1)=6,\\; y(3)=2 \\Rightarrow 6-2=4$.'),
+    SA('sa07','t12_oxyz_pt','sk_matphang_dt','TH','Tính khoảng cách từ $A(2;-1;3)$ đến mặt phẳng $(P): 2x-y+2z-5=0$.','2','$d = \\dfrac{|4+1+6-5|}{\\sqrt{2^2+(-1)^2+2^2}} = \\dfrac{6}{3} = 2$.'),
+    SA('sa08','t12_thongke','sk_ghepnhom','TH','Đo chiều cao $20$ cây: $[10;20)$ có $4$ cây, $[20;30)$ có $10$ cây, $[30;40)$ có $6$ cây. Tính chiều cao trung bình (cm).','26','$\\bar{x} = \\dfrac{4\\cdot 15+10\\cdot 25+6\\cdot 35}{20} = 26$.'),
+    SA('sa09','t12_tichphan','sk_ungdung_tp','VD','Cổng parabol rộng $4\\text{ m}$, cao $4\\text{ m}$. Tính diện tích mặt cổng ($\\text{m}^2$, làm tròn hàng phần mười).','10.7','$S=\\int_{-2}^2(4-x^2)\\,\\mathrm{d}x = \\dfrac{32}{3} \\approx 10,7$.'),
     SA('sa10','t12_tichphan','sk_ungdung_tp','VD','Tính diện tích hình phẳng giới hạn bởi parabol $y=6x-x^2$ và trục hoành $Ox$.','36','$S=\\int_0^6(6x-x^2)\\,\\mathrm{d}x = 108-72 = 36$.'),
-    SA('sa11','t12_xacsuat','sk_bayes','VD','Hộp I có 3 đỏ, 7 xanh; Hộp II có 6 đỏ, 4 xanh. Chọn ngẫu nhiên 1 hộp rồi lấy 1 bi. Biết bi đỏ, tính xác suất thuộc Hộp II (làm tròn phần trăm).','0.67','$P = 0,6/(0,3+0,6) = 2/3 \\approx 0,67$.'),
-    SA('sa12','t10_hbpt','sk_qhtt','VD','Trồng cây A, B trên tối đa 8 ha; A cần 2 công/ha lãi 4tr, B cần 1 công/ha lãi 3tr; tối đa 10 công. Lãi tối đa bao nhiêu triệu đồng?','26','Đỉnh tối ưu $(2;6)$ cho lãi $4(2)+3(6)=26$ triệu.'),
-    SA('sa13','t12_hamso','sk_gtln_gtnn','VDC','Tấm nhôm vuông cạnh $12$ cm cắt bốn góc bốn hình vuông cạnh $x$ gập thành hộp không nắp. Thể tích lớn nhất ($\\text{cm}^3$) bằng bao nhiêu?','128','$V(x)=x(12-2x)^2$ đạt cực đại tại $x=2 \\Rightarrow V=128$.'),
+    SA('sa11','t12_xacsuat','sk_bayes','VD','Hộp I có $3$ đỏ, $7$ xanh; Hộp II có $6$ đỏ, $4$ xanh. Chọn ngẫu nhiên $1$ hộp rồi lấy $1$ bi. Biết bi đỏ, tính xác suất thuộc Hộp II (làm tròn phần trăm).','0.67','$P = \\dfrac{0,6}{0,3+0,6} = \\dfrac{2}{3} \\approx 0,67$.'),
+    SA('sa12','t10_hbpt','sk_qhtt','VD','Trồng cây A, B trên tối đa $8$ ha; A cần $2$ công/ha lãi $4$ triệu, B cần $1$ công/ha lãi $3$ triệu; tối đa $10$ công. Lãi tối đa bao nhiêu triệu đồng?','26','Đỉnh tối ưu $(2;6)$ cho lãi $4\\cdot 2+3\\cdot 6=26$ triệu.'),
+    SA('sa13','t12_hamso','sk_gtln_gtnn','VDC','Tấm nhôm vuông cạnh $12\\text{ cm}$ cắt bốn góc bốn hình vuông cạnh $x$ gập thành hộp không nắp. Thể tích lớn nhất ($\\text{cm}^3$) bằng bao nhiêu?','128','$V(x)=x(12-2x)^2$ đạt cực đại tại $x=2 \\Rightarrow V=128$.'),
     SA('sa14','t12_oxyz_pt','sk_matphang_dt','VDC','Trong $Oxyz$, cho $A(1;1;2)$, $B(3;5;2)$ và $(P): z=0$. Điểm $M\\in(P)$ sao cho $MA+MB$ nhỏ nhất. Tính giá trị nhỏ nhất đó.','6','Lấy $A\'(1;1;-2)$ đối xứng qua $z=0 \\Rightarrow A\'B = \\sqrt{4+16+16} = 6$.'),
   ];
 
   // 2 câu chờ duyệt từ Web để minh họa Hàng đợi kiểm duyệt
   list.push(
-    { id: 'wp1', topic_id: 't12_hamso', skill_id: 'sk_cuctri', type: 'MCQ', diff: 'TH', content: '[Chờ duyệt — MathVN] Số điểm cực trị của hàm số $y = x^4 - 2x^2 + 3$ là:', payload: { options: [{k:'A',t:'$3$'},{k:'B',t:'$1$'},{k:'C',t:'$2$'},{k:'D',t:'$0$'}], correct: 'A' }, explain: '$y\'=4x^3-4x=0$ có 3 nghiệm phân biệt.', status: 'PENDING', source: 'WEB', sourceUrl: 'https://www.mathvn.com/p/de-thi-thu-toan.html' },
-    { id: 'wp2', topic_id: 't12_tichphan', skill_id: 'sk_tichphan_cb', type: 'SHORT_ANSWER', diff: 'TH', content: '[Chờ duyệt — ToanMath] Tính giá trị tích phân $I = \\int_0^1 (4x^3 + 3x^2)\\,\\mathrm{d}x$.', payload: { answer: '2' }, explain: '$[x^4+x^3]_0^1 = 2$.', status: 'PENDING', source: 'WEB', sourceUrl: 'https://toanmath.com/de-thi-thu-thpt-mon-toan' }
+    { id: 'wp1', topic_id: 't12_hamso', skill_id: 'sk_cuctri', type: 'MCQ', diff: 'TH', content: '[Chờ duyệt — MathVN] Số điểm cực trị của hàm số $y = x^4 - 2x^2 + 3$ là:', payload: { options: [{k:'A',t:'$3$'},{k:'B',t:'$1$'},{k:'C',t:'$2$'},{k:'D',t:'$0$'}], correct: 'A' }, explain: '$y\'=4x^3-4x=0$ có $3$ nghiệm phân biệt.', status: 'PENDING', source: 'WEB', sourceUrl: 'https://www.mathvn.com/p/de-thi-thu-toan.html' },
+    { id: 'wp2', topic_id: 't12_tichphan', skill_id: 'sk_tichphan_cb', type: 'SHORT_ANSWER', diff: 'TH', content: '[Chờ duyệt — ToanMath] Tính giá trị tích phân $I = \\int_0^1 (4x^3 + 3x^2)\\,\\mathrm{d}x$.', payload: { answer: '2' }, explain: '$I = \\left.(x^4+x^3)\\right|_0^1 = 2$.', status: 'PENDING', source: 'WEB', sourceUrl: 'https://toanmath.com/de-thi-thu-thpt-mon-toan' }
   );
   return list;
 }
