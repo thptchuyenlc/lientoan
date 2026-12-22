@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToánThi 12-4-6 — Hệ thống Tạo Đề & Luyện Thi Tốt Nghiệp THPT Môn Toán</title>
+  <meta name="description" content="Phần mềm tạo đề ôn thi tốt nghiệp THPT môn Toán theo cấu trúc chuẩn Bộ GD&ĐT: 12 câu trắc nghiệm nhiều lựa chọn, 4 câu đúng sai, 6 câu trả lời ngắn ở các mức 5+, 7+, 9+." />
+  <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script defer src="/vendor/katex/katex.min.js"></script>
+  <script defer src="/vendor/katex/contrib/auto-render.min.js"></script>
+  <script defer src="/vendor/chartjs/chart.umd.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- LOGIN VIEW -->
+  <section id="auth-view" class="auth-screen">
+    <div class="auth-shell">
+      <div class="auth-showcase">
+        <div class="brand-mark">
+          <span class="brand-emblem">∑</span>
+          <div>
+            <div class="brand-title">ToánThi 12–4–6</div>
+            <div class="brand-sub">Chuẩn cấu trúc Tốt nghiệp THPT — Bộ GD&ĐT</div>
+          </div>
+        </div>
+
+        <h1 class="auth-headline">Luyện đề Toán THPT chuẩn ma trận 5+, 7+, 9+ và khắc phục lỗi sai theo từng dạng toán.</h1>
+        <p class="auth-desc">
+          Hệ thống quản lý ngân hàng câu hỏi Toán 10–11–12, sinh đề tự động theo chuyên đề hoặc đề thi thử tốt nghiệp, chấm điểm lũy tiến chuẩn Bộ GD&ĐT và tự động tạo câu tương tự cho những dạng bài học sinh còn sai.
+        </p>
+
+        <div class="moet-spec-grid">
+          <div class="spec-card">
+            <div class="spec-num">12 câu</div>
+            <div class="spec-label">Phần I · Nhiều lựa chọn</div>
+            <div class="spec-score">0,25đ / câu · Tối đa 3,0đ</div>
+          </div>
+          <div class="spec-card">
+            <div class="spec-num">4 câu</div>
+            <div class="spec-label">Phần II · Đúng / Sai (4 ý)</div>
+            <div class="spec-score">0,1 → 0,25 → 0,5 → 1,0đ · Tối đa 4,0đ</div>
+          </div>
+          <div class="spec-card">
+            <div class="spec-num">6 câu</div>
+            <div class="spec-label">Phần III · Trả lời ngắn</div>
+            <div class="spec-score">0,50đ / câu · Tối đa 3,0đ</div>
+          </div>
+        </div>
+
+        <div class="auth-highlights">
+          <div class="highlight-item">
+            <strong>Giáo viên:</strong> Cấp tài khoản học sinh lẻ & hàng loạt, tải lên Word (MathType) / LaTeX <code>ex_test</code> / PDF, thu thập tự động từ web Toán có kiểm duyệt và theo dõi chi tiết từng học sinh.
+          </div>
+          <div class="highlight-item">
+            <strong>Học sinh:</strong> Làm đề trực tuyến có đồng hồ đếm ngược, xem biểu đồ năng lực theo chuyên đề và tự sinh đề câu tương tự cùng mức độ để xóa sạch lỗi sai.
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-panel">
+        <div class="auth-card">
+          <h2>Đăng nhập hệ thống</h2>
+          <p class="muted">Sử dụng tài khoản do giáo viên cấp hoặc chọn tài khoản dùng thử bên dưới.</p>
+
+          <form id="login-form" class="form-stack">
+            <label class="field">
+              <span>Tên đăng nhập</span>
+              <input type="text" id="login-username" placeholder="Ví dụ: giaovien hoặc hs_an" required autocomplete="username" />
+            </label>
+            <label class="field">
+              <span>Mật khẩu</span>
+              <input type="password" id="login-password" placeholder="Nhập mật khẩu" required autocomplete="current-password" />
+            </label>
+            <div id="login-error" class="form-error" hidden></div>
+            <button type="submit" class="btn btn-primary btn-block" id="btn-login-submit">Đăng nhập</button>
+          </form>
+
+          <div class="divider"><span>Truy cập nhanh tài khoản mẫu (Mật khẩu: 123456)</span></div>
+
+          <div class="demo-grid">
+            <button type="button" class="demo-btn demo-teacher" data-user="giaovien" data-pass="123456">
+              <span class="demo-role">Giáo viên</span>
+              <strong>Cô Nguyễn Minh Anh</strong>
+              <small>Cấp TK · Ngân hàng · Duyệt Web · Theo dõi</small>
+            </button>
+            <button type="button" class="demo-btn" data-user="hs_an" data-pass="123456">
+              <span class="demo-role">Học sinh · Mục tiêu 7+</span>
+              <strong>Trần Quốc An</strong>
+              <small>Đã làm 2 đề · Có sổ lỗi sai sẵn</small>
+            </button>
+            <button type="button" class="demo-btn" data-user="hs_binh" data-pass="123456">
+              <span class="demo-role">Học sinh · Mục tiêu 9+</span>
+              <strong>Lê Thị Thanh Bình</strong>
+              <small>Đang ở mức 8,25đ · Luyện đề phân hóa</small>
+            </button>
+            <button type="button" class="demo-btn" data-user="hs_chi" data-pass="123456">
+              <span class="demo-role">Học sinh · Mục tiêu 5+</span>
+              <strong>Phạm Hoàng Chi</strong>
+              <small>Cần củng cố nền tảng NB/TH</small>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="app-shell" hidden>
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <div class="brand-mark compact">
+          <span class="brand-emblem">∑</span>
+          <div>
+            <div class="brand-title">ToánThi 12–4–6</div>
+            <div class="brand-sub" id="sidebar-role-label">Cổng Học sinh</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav" aria-label="Điều hướng chính"></nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" id="user-avatar">HS</div>
+          <div class="user-meta">
+            <div class="user-name" id="user-fullname">—</div>
+            <div class="user-handle" id="user-handle">@—</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm btn-block" id="btn-logout">Đăng xuất</button>
+      </div>
+    </aside>
+
+    <main class="main-stage">
+      <header class="topbar" id="app-topbar">
+        <div>
+          <h1 class="page-title" id="page-title">Tổng quan</h1>
+          <p class="page-subtitle" id="page-subtitle"></p>
+        </div>
+        <div class="topbar-actions" id="topbar-actions"></div>
+      </header>
+
+      <div id="page-content" class="page-content"></div>
+    </main>
+  </div>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h3 id="modal-title">Chi tiết</h3>
+        <button type="button" class="btn-icon" id="modal-close" aria-label="Đóng">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+</body>
+</html>
