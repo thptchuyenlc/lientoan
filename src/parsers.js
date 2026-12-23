@@ -3,6 +3,7 @@ const mammoth = require('mammoth');
 const AdmZip = require('adm-zip');
 const pdfParse = require('pdf-parse');
 const cheerio = require('cheerio');
+const ToanThiKaTeX = require('../docs/katex-embed.js');
 
 /**
  * Tự động đoán Chuyên đề (topic_id), Dạng toán (skill_tag_id) & Mức độ (NB/TH/VD/VDC)
@@ -95,11 +96,12 @@ function extractBraceArgs(str, startIdx, maxArgs = 4) {
 }
 
 function parseLatexExTest(texContent) {
+  const cleanedTex = ToanThiKaTeX.sanitizeText(texContent || '').text;
   const questions = [];
   const exRegex = /\\begin\{ex\}([\s\S]*?)\\end\{ex\}/g;
   let match;
 
-  while ((match = exRegex.exec(texContent)) !== null) {
+  while ((match = exRegex.exec(cleanedTex)) !== null) {
     let block = match[1].trim();
     let explanation = '';
 
@@ -199,7 +201,7 @@ function parseLatexExTest(texContent) {
  * Nhận diện PHẦN I / PHẦN II / PHẦN III, Câu 1., A. B. C. D., a) b) c) d), Đáp án:, Lời giải:
  */
 function parseVietnameseMathText(rawText) {
-  const text = (rawText || '').replace(/\r\n/g, '\n').replace(/\u00a0/g, ' ');
+  const text = ToanThiKaTeX.sanitizeText(rawText || '').text;
   const questions = [];
 
   // Tách theo các khối "Câu <số>." hoặc "Câu <số>:"
@@ -345,28 +347,151 @@ function parseVietnameseMathText(rawText) {
 }
 
 /**
- * Chuyển đổi nhanh OMML (<m:oMath>) trong file Word .docx sang chuỗi text/LaTeX cơ bản
+ * Chuyển đổi trực tiếp OMML (<m:oMath>) trong file Word .docx sang LaTeX chuẩn KaTeX
  */
+function cheerioOmmlToLatex($, el) {
+  if (!el) return '';
+  if (el.type === 'text') return el.data || '';
+  if (el.type !== 'tag') return '';
+  const tag = (el.name || '').replace(/^[^:]+:/, '');
+  const children = el.children || [];
+  const childBy = (name) => children.find((c) => c.type === 'tag' && (c.name || '').replace(/^[^:]+:/, '') === name);
+  const childrenBy = (name) => children.filter((c) => c.type === 'tag' && (c.name || '').replace(/^[^:]+:/, '') === name);
+  const attrVal = (node, key) => {
+    if (!node || !node.attribs) return '';
+    for (const [k, v] of Object.entries(node.attribs)) {
+      if (k === key || k.endsWith(`:${key}`)) return v;
+    }
+    return '';
+  };
+  const all = () => children.map((c) => cheerioOmmlToLatex($, c)).join('');
+
+  switch (tag) {
+    case 'oMathPara': case 'oMath': case 'e': case 'num': case 'den':
+    case 'sup': case 'sub': case 'deg': case 'lim': case 'fName':
+      return all();
+    case 'r': {
+      const t = childBy('t');
+      return t ? $(t).text() : all();
+    }
+    case 't':
+      return $(el).text();
+    case 'f':
+      return `\\dfrac{${cheerioOmmlToLatex($, childBy('num')).trim()}}{${cheerioOmmlToLatex($, childBy('den')).trim()}}`;
+    case 'sSup': {
+      const e = cheerioOmmlToLatex($, childBy('e')).trim();
+      const sup = cheerioOmmlToLatex($, childBy('sup')).trim();
+      const base = e.length > 1 && !/^\\/.test(e) && !/^\(.*\)$/.test(e) ? `{${e}}` : e;
+      return `${base}^{${sup}}`;
+    }
+    case 'sSub': {
+      const e = cheerioOmmlToLatex($, childBy('e')).trim();
+      const sub = cheerioOmmlToLatex($, childBy('sub')).trim();
+      const base = e.length > 1 && !/^\\/.test(e) ? `{${e}}` : e;
+      return `${base}_{${sub}}`;
+    }
+    case 'sSubSup': {
+      const e = cheerioOmmlToLatex($, childBy('e')).trim();
+      return `${e}_{${cheerioOmmlToLatex($, childBy('sub')).trim()}}^{${cheerioOmmlToLatex($, childBy('sup')).trim()}}`;
+    }
+    case 'rad': {
+      const deg = cheerioOmmlToLatex($, childBy('deg')).trim();
+      const e = cheerioOmmlToLatex($, childBy('e')).trim();
+      return deg ? `\\sqrt[${deg}]{${e}}` : `\\sqrt{${e}}`;
+    }
+    case 'nary': {
+      const pr = childBy('naryPr');
+      const chr = pr ? attrVal((pr.children || []).find((c) => (c.name || '').endsWith(':chr') || c.name === 'chr'), 'val') : '∫';
+      const op = ({ '∫': '\\int', '∑': '\\sum', '∏': '\\prod' })[chr] || '\\int';
+      const sub = cheerioOmmlToLatex($, childBy('sub')).trim();
+      const sup = cheerioOmmlToLatex($, childBy('sup')).trim();
+      const e = cheerioOmmlToLatex($, childBy('e')).trim();
+      return `${op}${sub ? `_{${sub}}` : ''}${sup ? `^{${sup}}` : ''} ${e}`;
+    }
+    case 'd': {
+      const pr = childBy('dPr');
+      const prCh = (n) => pr ? (pr.children || []).find((c) => (c.name || '').replace(/^[^:]+:/, '') === n) : null;
+      const beg = attrVal(prCh('begChr'), 'val') || '(';
+      const end = attrVal(prCh('endChr'), 'val') || ')';
+      const sep = attrVal(prCh('sepChr'), 'val') || ',';
+      const es = childrenBy('e').map((c) => cheerioOmmlToLatex($, c).trim());
+      if (beg === '{' && (!end || end === ' ') && es.length === 1 && /\\begin\{(matrix|aligned)\}/.test(es[0])) {
+        return es[0].replace(/\\begin\{(matrix|aligned)\}/, '\\begin{cases}').replace(/\\end\{(matrix|aligned)\}/, '\\end{cases}');
+      }
+      const md = (c, fb) => (c === '{' ? '\\{' : c === '}' ? '\\}' : c === '' ? '.' : c || fb);
+      return `\\left${md(beg, '(')}${es.join(`${sep} `)}\\right${md(end, ')')}`;
+    }
+    case 'acc': {
+      const pr = childBy('accPr');
+      const chr = pr ? attrVal((pr.children || []).find((c) => (c.name || '').endsWith(':chr') || c.name === 'chr'), 'val') : '';
+      const e = cheerioOmmlToLatex($, childBy('e')).trim();
+      if (chr === '\u20D7' || chr === '→' || chr === '\u2192') return e.length > 1 ? `\\overrightarrow{${e}}` : `\\vec{${e}}`;
+      if (chr === '\u0302' || chr === '^') return `\\widehat{${e}}`;
+      if (chr === '\u0304' || chr === '\u0305') return `\\overline{${e}}`;
+      return e.length > 1 ? `\\overrightarrow{${e}}` : `\\widehat{${e}}`;
+    }
+    case 'bar':
+      return `\\overline{${cheerioOmmlToLatex($, childBy('e')).trim()}}`;
+    case 'func': {
+      const fn = cheerioOmmlToLatex($, childBy('fName')).trim();
+      const e = cheerioOmmlToLatex($, childBy('e')).trim();
+      return `${/^(sin|cos|tan|cot|log|ln|lim|max|min)$/.test(fn) ? `\\${fn}` : fn} ${e}`;
+    }
+    case 'limLow': {
+      const e = cheerioOmmlToLatex($, childBy('e')).trim();
+      const lim = cheerioOmmlToLatex($, childBy('lim')).trim();
+      return /^\\?lim$/.test(e) ? `\\lim_{${lim}}` : `\\underset{${lim}}{${e}}`;
+    }
+    case 'm': {
+      const rows = childrenBy('mr').map((mr) =>
+        (mr.children || []).filter((c) => (c.name || '').endsWith(':e') || c.name === 'e')
+          .map((cell) => cheerioOmmlToLatex($, cell).trim()).join(' & ')
+      );
+      return `\\begin{matrix}${rows.join(' \\\\ ')}\\end{matrix}`;
+    }
+    case 'eqArr':
+      return `\\begin{aligned}${childrenBy('e').map((r) => cheerioOmmlToLatex($, r).trim()).join(' \\\\ ')}\\end{aligned}`;
+    case 'fPr': case 'rPr': case 'radPr': case 'naryPr': case 'dPr': case 'accPr': case 'barPr':
+    case 'sSupPr': case 'sSubPr': case 'sSubSupPr': case 'funcPr': case 'ctrlPr': case 'mPr':
+      return '';
+    default:
+      return all();
+  }
+}
+
 function extractDocxOmmlFallback(buffer) {
   try {
     const zip = new AdmZip(buffer);
     const docEntry = zip.getEntry('word/document.xml');
     if (!docEntry) return '';
     const xml = docEntry.getData().toString('utf8');
-    // Chuyển từng đoạn <w:p> giữ cả text thường <w:t> lẫn công thức <m:t>
-    const paragraphs = xml.match(/<w:p[\s\S]*?<\/w:p>/g) || [];
-    return paragraphs
-      .map((p) => {
-        const tokens = p.match(/<(?:w|m):t(?:\s[^>]*)?>([\s\S]*?)<\/(?:w|m):t>/g) || [];
-        return tokens
-          .map((tok) => tok.replace(/<[^>]+>/g, ''))
-          .join('')
-          .replace(/&lt;/g, '<')
-          .replace(/&gt;/g, '>')
-          .replace(/&amp;/g, '&');
-      })
-      .filter((line) => line.trim().length > 0)
-      .join('\n');
+    const $ = cheerio.load(xml, { xmlMode: true });
+    const lines = [];
+    $('w\\:p').each((_, p) => {
+      let line = '';
+      for (const ch of (p.children || [])) {
+        if (ch.type !== 'tag') continue;
+        const name = (ch.name || '').replace(/^[^:]+:/, '');
+        if (name === 'oMathPara') {
+          const tex = ToanThiKaTeX.normalizeTex(cheerioOmmlToLatex($, ch));
+          if (tex) line += ` $$${tex}$$ `;
+        } else if (name === 'oMath') {
+          const tex = ToanThiKaTeX.normalizeTex(cheerioOmmlToLatex($, ch));
+          if (tex) line += ` $${tex}$ `;
+        } else if (name === 'r') {
+          const vAlign = $(ch).find('w\\:vertAlign').attr('w:val') || '';
+          const txt = $(ch).find('w\\:t').text();
+          if (txt) {
+            if (vAlign === 'superscript' && txt.trim().length <= 12) line += `$^{${txt.trim()}}$`;
+            else if (vAlign === 'subscript' && txt.trim().length <= 12) line += `$_{${txt.trim()}}$`;
+            else line += txt;
+          }
+        }
+      }
+      line = line.replace(/\$\s*\$/g, '').replace(/[ \t]{2,}/g, ' ').trim();
+      if (line) lines.push(line);
+    });
+    return ToanThiKaTeX.sanitizeText(lines.join('\n')).text;
   } catch {
     return '';
   }

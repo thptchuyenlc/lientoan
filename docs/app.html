@@ -4,11 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ToánThi 12–4–6 — Hệ Thống Tạo Đề &amp; Luyện Thi Toán THPT</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous" />
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="./katex-embed.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     /* Authentic Figma Community Aetherfield Light Editorial Tokens (for GitHub Pages & browsers) */
@@ -1295,18 +1296,319 @@ function readBalanced(str, start) {
   return { content: out, end: i };
 }
 
-function normalizeMathTypeTex(tex) {
-  return String(tex || '')
-    .trim()
-    .replace(/\u2212/g, '-')
-    .replace(/\u2264/g, '\\le ')
-    .replace(/\u2265/g, '\\ge ')
-    .replace(/\u2260/g, '\\ne ')
-    .replace(/\u00b1/g, '\\pm ')
-    .replace(/\u00d7/g, '\\times ')
-    .replace(/\u221e/g, '\\infty ')
-    .replace(/\\dfrac(?![a-zA-Z])/g, '\\dfrac')
-    .replace(/\\tfrac(?![a-zA-Z])/g, '\\tfrac');
+const KATEX_VN_MACROS = {
+  '\\vv': '\\overrightarrow{#1}',
+  '\\vecto': '\\overrightarrow{#1}',
+  '\\goc': '\\widehat{#1}',
+  '\\heva': '\\left\\{\\begin{aligned}#1\\end{aligned}\\right.',
+  '\\hoac': '\\left[\\begin{aligned}#1\\end{aligned}\\right.',
+  '\\tg': '\\tan',
+  '\\cotg': '\\cot',
+  '\\arctg': '\\arctan',
+  '\\arccotg': '\\operatorname{arccot}',
+  '\\R': '\\mathbb{R}',
+  '\\N': '\\mathbb{N}',
+  '\\Z': '\\mathbb{Z}',
+  '\\Q': '\\mathbb{Q}',
+  '\\C': '\\mathbb{C}',
+  '\\dx': '\\,\\mathrm{d}x',
+  '\\dt': '\\,\\mathrm{d}t',
+  '\\du': '\\,\\mathrm{d}u',
+  '\\dy': '\\,\\mathrm{d}y',
+  '\\Ckn': 'C_{#2}^{#1}',
+  '\\Akn': 'A_{#2}^{#1}',
+};
+
+const UNI_SUP_MAP = { '⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','⁺':'+','⁻':'-','⁼':'=','⁽':'(','⁾':')','ⁿ':'n','ˣ':'x','ʸ':'y','ⁱ':'i','ᵏ':'k' };
+const UNI_SUB_MAP = { '₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9','₊':'+','₋':'-','₌':'=','₍':'(','₎':')','ₐ':'a','ₑ':'e','ₒ':'o','ₓ':'x','ₙ':'n','ₖ':'k','ᵢ':'i','ⱼ':'j' };
+const UNI_TEX_REPL = [
+  [/\u2212/g, '-'], [/\u2013|\u2014/g, '-'], [/\u2032|\u2019|\u00b4/g, "'"], [/\u2033/g, "''"],
+  [/\u2264/g, '\\le '], [/\u2265/g, '\\ge '], [/\u2260/g, '\\ne '], [/\u2248/g, '\\approx '], [/\u2261/g, '\\equiv '],
+  [/\u00b1/g, '\\pm '], [/\u2213/g, '\\mp '], [/\u00d7/g, '\\times '], [/\u00f7/g, '\\div '], [/\u00b7|\u22c5/g, '\\cdot '],
+  [/\u221e/g, '\\infty '], [/\u03c0/g, '\\pi '], [/\u03b1/g, '\\alpha '], [/\u03b2/g, '\\beta '], [/\u03b3/g, '\\gamma '],
+  [/\u03b4/g, '\\delta '], [/\u03c6/g, '\\varphi '], [/\u03d5/g, '\\phi '], [/\u03b8/g, '\\theta '], [/\u03c9/g, '\\omega '],
+  [/\u03bb/g, '\\lambda '], [/\u0394/g, '\\Delta '], [/\u03a9/g, '\\Omega '],
+  [/\u2200/g, '\\forall '], [/\u2203/g, '\\exists '], [/\u2208/g, '\\in '], [/\u2209/g, '\\notin '],
+  [/\u2282/g, '\\subset '], [/\u2286/g, '\\subseteq '], [/\u2229/g, '\\cap '], [/\u222a/g, '\\cup '], [/\u2205/g, '\\varnothing '],
+  [/\u21d4/g, '\\Leftrightarrow '], [/\u21d2/g, '\\Rightarrow '], [/\u2192/g, '\\to '], [/\u2190/g, '\\leftarrow '],
+  [/\u22a5/g, '\\perp '], [/\u2225/g, '\\parallel '], [/\u2220/g, '\\angle '], [/\u25b3/g, '\\triangle '],
+  [/\u00b0/g, '^{\\circ}'], [/\u211d/g, '\\mathbb{R}'], [/\u2124/g, '\\mathbb{Z}'], [/\u2115/g, '\\mathbb{N}'],
+  [/\u211a/g, '\\mathbb{Q}'], [/\u2102/g, '\\mathbb{C}'], [/\u222b/g, '\\int '], [/\u2211/g, '\\sum '], [/\u220f/g, '\\prod '],
+];
+
+function replaceUnicodeSupSub(str) {
+  return str
+    .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿˣʸⁱᵏ]+)/g, (m) => {
+      const mapped = Array.from(m).map((c) => UNI_SUP_MAP[c] || c).join('');
+      return mapped.length === 1 ? `^${mapped}` : `^{${mapped}}`;
+    })
+    .replace(/([₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₒₓₙₖᵢⱼ]+)/g, (m) => {
+      const mapped = Array.from(m).map((c) => UNI_SUB_MAP[c] || c).join('');
+      return mapped.length === 1 ? `_${mapped}` : `_{${mapped}}`;
+    });
+}
+
+function balanceTexDelims(tex) {
+  let depth = 0, rebuilt = '';
+  for (let i = 0; i < tex.length; i++) {
+    const ch = tex[i];
+    const escaped = i > 0 && tex[i - 1] === '\\' && (i < 2 || tex[i - 2] !== '\\');
+    if (ch === '{' && !escaped) { depth++; rebuilt += ch; }
+    else if (ch === '}' && !escaped) { if (depth > 0) { depth--; rebuilt += ch; } }
+    else rebuilt += ch;
+  }
+  if (depth > 0) rebuilt += '}'.repeat(depth);
+  let s = rebuilt;
+  const lc = (s.match(/\\left(?![a-zA-Z])/g) || []).length;
+  const rc = (s.match(/\\right(?![a-zA-Z])/g) || []).length;
+  if (lc > rc) s += ' \\right.'.repeat(lc - rc);
+  else if (rc > lc) {
+    let extra = rc - lc;
+    s = s.replace(/\\right\s*(?:\.|\\?[\]\)\}\|])/g, (m) => (extra-- > 0 ? m.replace(/^\\right\s*\.?/, '') : m));
+  }
+  return s;
+}
+
+function normalizeMathTypeTex(tex, counters) {
+  let s = String(tex || '')
+    .replace(/[\uFEFF\u200B-\u200D\u2060\u00AD]/g, '')
+    .replace(/[\u00A0\u2002-\u200A\u202F]/g, ' ')
+    .trim();
+  const before = s;
+  s = s.replace(/\\\\(d?frac|tfrac|sqrt|int|sum|lim|log|ln|sin|cos|tan|cot|vec|overrightarrow|overline|widehat|bar|left|right|begin|end|le|ge|ne|pm|times|cdot|infty|pi|alpha|beta|gamma|Delta|Omega|to|Rightarrow|Leftrightarrow|in|notin|subset|cap|cup|perp|parallel|mathbb|mathrm|text|heva|hoac|vv|vecto|goc|True)(?![a-zA-Z])/g, '\\$1');
+  s = s.replace(/\\(allowdisplaybreaks|noindent|centering|medskip|smallskip|bigskip)(?![a-zA-Z])/g, '');
+  const afterSup = replaceUnicodeSupSub(s);
+  if (afterSup !== s && counters) counters.unicodeMath++;
+  s = afterSup;
+  s = s.replace(/√\s*\(([^()]+)\)/g, '\\sqrt{$1}').replace(/√\s*([a-zA-Z0-9]+)/g, '\\sqrt{$1}');
+  for (const [re, rep] of UNI_TEX_REPL) {
+    if (re.test(s)) { if (counters) counters.unicodeMath++; s = s.replace(re, rep); }
+  }
+  if (/\\(heva|hoac|vv|vecto|goc|tg|cotg|mathbbm|mathscr)(?![a-zA-Z])/.test(s) && counters) counters.vnMacros++;
+  s = s.replace(/\\mathbbm\{([A-Z])\}/g, '\\mathbb{$1}').replace(/\\mathscr\{([A-Z])\}/g, '\\mathcal{$1}');
+  s = s.replace(/(^|[^\\])%/g, '$1\\%');
+  s = s.replace(/(^|[^\\a-zA-Z])(log|ln|sin|cos|tan|cot|lim)(?=[_^])/g, '$1\\$2');
+  const bal = balanceTexDelims(s);
+  if (bal !== s && counters) counters.unbalancedDelims++;
+  s = bal.trim();
+  if (s !== before && counters) counters.totalFixed++;
+  return s;
+}
+
+function sanitizeExamText(rawInput) {
+  if (typeof window !== 'undefined' && window.ToanThiKaTeX && typeof window.ToanThiKaTeX.sanitizeText === 'function') {
+    return window.ToanThiKaTeX.sanitizeText(rawInput);
+  }
+  const stats = { invisibleChars: 0, unicodeMath: 0, vnMacros: 0, bareLatex: 0, unbalancedDelims: 0, texWrappersCleaned: 0, totalFixed: 0 };
+  let text = String(rawInput ?? '');
+  const invRe = /[\uFEFF\u200B-\u200D\u2060\u00AD]/g;
+  const invM = text.match(invRe);
+  if (invM) stats.invisibleChars += invM.length;
+  text = text.replace(/\r\n?/g, '\n').replace(invRe, '').replace(/[\u00A0\u2002-\u200A\u202F]/g, ' ').replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+
+  if (/\\documentclass|\\begin\{document\}|\\begin\{ex\}/.test(text)) {
+    const dm = text.match(/\\begin\{document\}([\s\S]*?)\\end\{document\}/);
+    if (dm) { text = dm[1]; stats.texWrappersCleaned++; }
+    text = text.replace(/^[ \t]*%.*$/gm, '');
+    text = text.replace(/\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/g, () => { stats.texWrappersCleaned++; return '[Hình vẽ minh họa]'; });
+    let g = 0;
+    while (/\\immini(?:\[[^\]]*\])?\s*\{/.test(text) && g++ < 30) {
+      const m = text.match(/\\immini(?:\[[^\]]*\])?\s*\{/);
+      const b1 = text.indexOf('{', m.index);
+      const first = readBalanced(text, b1);
+      const second = readBalanced(text, first.end);
+      text = text.slice(0, m.index) + first.content.trim() + text.slice(second.end);
+      stats.texWrappersCleaned++;
+    }
+    for (const cmd of ['textbf', 'textit', 'emph', 'underline', 'textrm', 'textsf']) {
+      let cg = 0;
+      const reC = new RegExp(`\\\\${cmd}\\s*\\{`);
+      while (reC.test(text) && cg++ < 60) {
+        const m = text.match(reC);
+        const arg = readBalanced(text, text.indexOf('{', m.index));
+        text = text.slice(0, m.index) + arg.content + text.slice(arg.end);
+        stats.texWrappersCleaned++;
+      }
+    }
+    text = text.replace(/\\begin\{(center|flushleft|flushright|enumerate|itemize)\}/g, '\n')
+      .replace(/\\end\{(center|flushleft|flushright|enumerate|itemize)\}/g, '\n')
+      .replace(/\\item\b\s*/g, '\n- ')
+      .replace(/\\(noindent|centering|newpage|clearpage|allowdisplaybreaks|quad|qquad)(?![a-zA-Z])/g, ' ');
+  }
+
+  const mathTokens = [];
+  const holdMath = (open, inner, close) => {
+    const id = mathTokens.length;
+    mathTokens.push(`${open}${normalizeMathTypeTex(inner, stats)}${close}`);
+    return `\uE100${id}\uE101`;
+  };
+  text = text.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)/g, (_, d1, d2, i1, i2) => {
+    if (d1 !== undefined) return holdMath('$$', d1, '$$');
+    if (d2 !== undefined) return holdMath('$$', d2, '$$');
+    return holdMath('$', i1 !== undefined ? i1 : i2, '$');
+  });
+
+  const bareCmdRe = /\\(dfrac|frac|tfrac|sqrt|int|sum|lim|overrightarrow|vv|vecto|vec|widehat|goc|overline|bar|heva|hoac|mathbb)\b(?:\[[^\]]*\])?(?:_\{[^}]*\}|_[a-zA-Z0-9])?(?:\^\{[^}]*\}|\^[a-zA-Z0-9])?(?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}){1,2}/g;
+  text = text.replace(bareCmdRe, (m) => { stats.bareLatex++; return holdMath('$', m, '$'); });
+
+  const uniExprRe = /(?:(?:\b(?:log|ln|sin|cos|tan|cot)\s*[₀₁₂₃₄₅₆₇₈₉⁰¹²³⁴⁵⁶⁷⁸⁹]+|\b[a-zA-Z0-9\)]+[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿˣʸⁱᵏ₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₒₓₙₖᵢⱼ]+)(?:\s*[+\-−=<>≤≥≠±×·/]\s*[a-zA-Z0-9().,⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿˣʸⁱᵏ₀₁₂₃₄₅₆₇₈₉]+)*)/g;
+  text = text.replace(uniExprRe, (m) => (/^[0-9]+$/.test(m) ? m : (stats.unicodeMath++, holdMath('$', m, '$'))));
+  text = text.replace(/√\s*\(([^()]+)\)|√\s*([a-zA-Z0-9]+)/g, (m) => { stats.unicodeMath++; return holdMath('$', m, '$'); });
+  text = text.replace(/([≤≥≠±∞∀∃∈∉⊂∩∪⇒⇔⊥∥ℝℤℕℚℂπΔΩαβγφθωλ]+)/g, (m) => { stats.unicodeMath++; return holdMath('$', m, '$'); });
+
+  text = text.replace(/\uE100(\d+)\uE101/g, (_, idx) => mathTokens[Number(idx)] || '');
+  text = text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  stats.totalFixed = stats.invisibleChars + stats.unicodeMath + stats.vnMacros + stats.bareLatex + stats.unbalancedDelims + stats.texWrappersCleaned;
+  return { text, stats };
+}
+
+function validateKaTeXText(raw) {
+  if (typeof window !== 'undefined' && window.ToanThiKaTeX && typeof window.ToanThiKaTeX.validate === 'function') {
+    return window.ToanThiKaTeX.validate(raw);
+  }
+  const input = String(raw ?? '');
+  const re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)/g;
+  let formulaCount = 0;
+  const errors = [];
+  let m;
+  while ((m = re.exec(input)) !== null) {
+    formulaCount++;
+    const displayTex = m[1] ?? m[2];
+    const tex = normalizeMathTypeTex(displayTex !== undefined ? displayTex : (m[3] ?? m[4]));
+    if (typeof window !== 'undefined' && window.katex && typeof window.katex.renderToString === 'function') {
+      try {
+        window.katex.renderToString(tex, { displayMode: displayTex !== undefined, throwOnError: true, strict: false, trust: false, macros: { ...KATEX_VN_MACROS } });
+      } catch (err) {
+        errors.push({ tex, message: err?.message || String(err) });
+      }
+    }
+  }
+  return { formulaCount, errorCount: errors.length, errors };
+}
+
+async function extractDocxFile(file) {
+  if (typeof window !== 'undefined' && window.ToanThiKaTeX && typeof window.ToanThiKaTeX.extractDocx === 'function') {
+    return window.ToanThiKaTeX.extractDocx(file);
+  }
+  const ab = await file.arrayBuffer();
+  const view = new DataView(ab);
+  const u8 = new Uint8Array(ab);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd === -1) throw new Error('Tệp .docx không đúng định dạng ZIP chuẩn.');
+  const cdCount = view.getUint16(eocd + 10, true);
+  let ptr = view.getUint32(eocd + 16, true);
+  const dec = new TextDecoder('utf-8');
+  const entries = new Map();
+  for (let k = 0; k < cdCount && ptr + 46 <= u8.length; k++) {
+    if (view.getUint32(ptr, true) !== 0x02014b50) break;
+    const method = view.getUint16(ptr + 10, true);
+    const compSize = view.getUint32(ptr + 20, true);
+    const nameLen = view.getUint16(ptr + 28, true);
+    const extraLen = view.getUint16(ptr + 30, true);
+    const commentLen = view.getUint16(ptr + 32, true);
+    const localOff = view.getUint32(ptr + 42, true);
+    const name = dec.decode(u8.subarray(ptr + 46, ptr + 46 + nameLen));
+    entries.set(name, { method, compSize, localOff });
+    ptr += 46 + nameLen + extraLen + commentLen;
+  }
+  const docEnt = entries.get('word/document.xml');
+  if (!docEnt) throw new Error('Không tìm thấy word/document.xml trong tệp Word.');
+  const lo = docEnt.localOff;
+  const dataStart = lo + 30 + view.getUint16(lo + 26, true) + view.getUint16(lo + 28, true);
+  const compBytes = u8.subarray(dataStart, dataStart + docEnt.compSize);
+  let xmlBytes = compBytes;
+  if (docEnt.method === 8) {
+    const ds = new DecompressionStream('deflate-raw');
+    const w = ds.writable.getWriter(); w.write(compBytes); w.close();
+    xmlBytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+  }
+  const xmlStr = dec.decode(xmlBytes);
+  let hasOleMathType = /Equation\.DSMT|MathType/i.test(xmlStr);
+  for (const name of entries.keys()) if (/^word\/embeddings\/oleObject/i.test(name)) hasOleMathType = true;
+
+  const doc = new DOMParser().parseFromString(xmlStr, 'application/xml');
+  const chBy = (el, n) => Array.from(el?.childNodes || []).find((c) => c.nodeType === 1 && c.localName === n) || null;
+  const chsBy = (el, n) => Array.from(el?.childNodes || []).filter((c) => c.nodeType === 1 && c.localName === n);
+  const av = (el, k) => {
+    if (!el?.attributes) return '';
+    for (const a of el.attributes) if (a.localName === k || a.name === k) return a.value;
+    return '';
+  };
+  const omml2tex = (node) => {
+    if (!node) return '';
+    if (node.nodeType === 3) return node.nodeValue || '';
+    if (node.nodeType !== 1) return '';
+    const t = node.localName;
+    const all = () => Array.from(node.childNodes).map(omml2tex).join('');
+    if (['oMathPara','oMath','e','num','den','sup','sub','deg','lim','fName'].includes(t)) return all();
+    if (t === 'r') { const tx = chBy(node, 't'); return tx ? (tx.textContent || '') : all(); }
+    if (t === 't') return node.textContent || '';
+    if (t === 'f') return `\\dfrac{${omml2tex(chBy(node,'num')).trim()}}{${omml2tex(chBy(node,'den')).trim()}}`;
+    if (t === 'sSup') { const e = omml2tex(chBy(node,'e')).trim(); return `${e.length>1&&!/^\\/.test(e)?`{${e}}`:e}^{${omml2tex(chBy(node,'sup')).trim()}}`; }
+    if (t === 'sSub') { const e = omml2tex(chBy(node,'e')).trim(); return `${e.length>1&&!/^\\/.test(e)?`{${e}}`:e}_{${omml2tex(chBy(node,'sub')).trim()}}`; }
+    if (t === 'sSubSup') return `${omml2tex(chBy(node,'e')).trim()}_{${omml2tex(chBy(node,'sub')).trim()}}^{${omml2tex(chBy(node,'sup')).trim()}}`;
+    if (t === 'rad') { const d = omml2tex(chBy(node,'deg')).trim(), e = omml2tex(chBy(node,'e')).trim(); return d ? `\\sqrt[${d}]{${e}}` : `\\sqrt{${e}}`; }
+    if (t === 'nary') {
+      const pr = chBy(node,'naryPr'); const chr = av(chBy(pr,'chr'),'val') || '∫';
+      const op = ({'∫':'\\int','∑':'\\sum','∏':'\\prod'})[chr] || '\\int';
+      const sub = omml2tex(chBy(node,'sub')).trim(), sup = omml2tex(chBy(node,'sup')).trim();
+      return `${op}${sub?`_{${sub}}`:''}${sup?`^{${sup}}`:''} ${omml2tex(chBy(node,'e')).trim()}`;
+    }
+    if (t === 'd') {
+      const pr = chBy(node,'dPr');
+      const beg = av(chBy(pr,'begChr'),'val') || '(', end = av(chBy(pr,'endChr'),'val') || ')', sep = av(chBy(pr,'sepChr'),'val') || ',';
+      const es = chsBy(node,'e').map((c) => omml2tex(c).trim());
+      if (beg === '{' && (!end || end === ' ') && es.length === 1 && /\\begin\{(matrix|aligned)\}/.test(es[0])) {
+        return es[0].replace(/\\begin\{(matrix|aligned)\}/, '\\begin{cases}').replace(/\\end\{(matrix|aligned)\}/, '\\end{cases}');
+      }
+      const md = (c, fb) => (c === '{' ? '\\{' : c === '}' ? '\\}' : c === '' ? '.' : c || fb);
+      return `\\left${md(beg,'(')}${es.join(`${sep} `)}\\right${md(end,')')}`;
+    }
+    if (t === 'acc') {
+      const chr = av(chBy(chBy(node,'accPr'),'chr'),'val') || '';
+      const e = omml2tex(chBy(node,'e')).trim();
+      if (chr === '\u20D7' || chr === '→' || chr === '\u2192') return e.length > 1 ? `\\overrightarrow{${e}}` : `\\vec{${e}}`;
+      if (chr === '\u0302' || chr === '^') return `\\widehat{${e}}`;
+      if (chr === '\u0304' || chr === '\u0305') return `\\overline{${e}}`;
+      return e.length > 1 ? `\\overrightarrow{${e}}` : `\\widehat{${e}}`;
+    }
+    if (t === 'bar') return `\\overline{${omml2tex(chBy(node,'e')).trim()}}`;
+    if (t === 'func') { const fn = omml2tex(chBy(node,'fName')).trim(); return `${/^(sin|cos|tan|cot|log|ln|lim|max|min)$/.test(fn)?`\\${fn}`:fn} ${omml2tex(chBy(node,'e')).trim()}`; }
+    if (t === 'limLow') { const e = omml2tex(chBy(node,'e')).trim(), l = omml2tex(chBy(node,'lim')).trim(); return /^\\?lim$/.test(e) ? `\\lim_{${l}}` : `\\underset{${l}}{${e}}`; }
+    if (t === 'm') return `\\begin{matrix}${chsBy(node,'mr').map((mr) => chsBy(mr,'e').map((c) => omml2tex(c).trim()).join(' & ')).join(' \\\\ ')}\\end{matrix}`;
+    if (t === 'eqArr') return `\\begin{aligned}${chsBy(node,'e').map((r) => omml2tex(r).trim()).join(' \\\\ ')}\\end{aligned}`;
+    if (/Pr$/.test(t)) return '';
+    return all();
+  };
+
+  let ommlCount = 0;
+  const outLines = [];
+  for (const p of Array.from(doc.getElementsByTagNameNS('*', 'p'))) {
+    let line = '';
+    for (const ch of Array.from(p.childNodes)) {
+      if (ch.nodeType !== 1) continue;
+      if (ch.localName === 'oMathPara') { const tx = normalizeMathTypeTex(omml2tex(ch)); if (tx) { line += ` $$${tx}$$ `; ommlCount++; } }
+      else if (ch.localName === 'oMath') { const tx = normalizeMathTypeTex(omml2tex(ch)); if (tx) { line += ` $${tx}$ `; ommlCount++; } }
+      else if (ch.localName === 'r') {
+        const va = av(chBy(chBy(ch,'rPr'),'vertAlign'), 'val');
+        let rt = '';
+        for (const rc of Array.from(ch.childNodes)) {
+          if (rc.nodeType !== 1) continue;
+          if (rc.localName === 't') rt += rc.textContent || '';
+          else if (rc.localName === 'tab') rt += '  ';
+          else if (rc.localName === 'br') rt += '\n';
+        }
+        if (rt) line += va === 'superscript' && rt.trim().length <= 12 ? `$^{${rt.trim()}}$` : va === 'subscript' && rt.trim().length <= 12 ? `$_{${rt.trim()}}$` : rt;
+      }
+    }
+    line = line.replace(/\$\s*\$/g, '').replace(/[ \t]{2,}/g, ' ').trim();
+    if (line) outLines.push(line);
+  }
+  const san = sanitizeExamText(outLines.join('\n'));
+  return { text: san.text, stats: san.stats, ommlCount, hasOleMathType };
 }
 
 function convertTexChunk(tex) {
@@ -1326,15 +1628,32 @@ function convertTexChunk(tex) {
 
   let s = normalizeMathTypeTex(tex);
 
-  // \begin{cases} ... \end{cases}
+  // Vietnamese system macros: \heva{...} and \hoac{...}
+  let guard = 0;
+  while (/\\(heva|hoac)\s*\{/.test(s) && guard++ < 15) {
+    const m = s.match(/\\(heva|hoac)\s*\{/);
+    const kind = m[1];
+    const arg = readBalanced(s, s.indexOf('{', m.index));
+    const rows = arg.content.split(/\\\\/).map((r) => r.replace(/&/g, ' ').trim()).filter(Boolean);
+    const brace = kind === 'heva' ? '{' : '[';
+    const html = `<span class="math-cases"><span class="math-cases-brace">${brace}</span><span class="math-cases-rows">${rows.map((r) => `<span>${convertTexChunk(r)}</span>`).join('')}</span></span>`;
+    s = s.slice(0, m.index) + hold(html) + s.slice(arg.end);
+  }
+
+  // \begin{cases} ... \end{cases} & \begin{aligned}
   s = s.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (_, body) => {
     const rows = body.split(/\\\\/).map((r) => r.replace(/&/g, ' ').trim()).filter(Boolean);
     const html = `<span class="math-cases"><span class="math-cases-brace">{</span><span class="math-cases-rows">${rows.map((r) => `<span>${convertTexChunk(r)}</span>`).join('')}</span></span>`;
     return hold(html);
   });
+  s = s.replace(/\\begin\{aligned\}([\s\S]*?)\\end\{aligned\}/g, (_, body) => {
+    const rows = body.split(/\\\\/).map((r) => r.replace(/&/g, ' ').trim()).filter(Boolean);
+    const html = `<span class="math-cases-rows">${rows.map((r) => `<span>${convertTexChunk(r)}</span>`).join('')}</span>`;
+    return hold(html);
+  });
 
   // Fractions: \dfrac, \frac, \tfrac
-  let guard = 0;
+  guard = 0;
   while (/\\[dt]?frac\s*\{/.test(s) && guard++ < 25) {
     const m = s.match(/\\[dt]?frac\s*\{/);
     const idx = m.index;
@@ -1358,10 +1677,10 @@ function convertTexChunk(tex) {
     s = s.slice(0, idx) + hold(html) + s.slice(arg.end);
   }
 
-  // Vectors: \overrightarrow{...} and \vec{...}
+  // Vectors: \overrightarrow{...}, \vec{...}, \vv{...}, \vecto{...}
   guard = 0;
-  while (/\\(overrightarrow|vec)\s*\{/.test(s) && guard++ < 20) {
-    const m = s.match(/\\(overrightarrow|vec)\s*\{/);
+  while (/\\(overrightarrow|vecto|vv|vec)\s*\{/.test(s) && guard++ < 20) {
+    const m = s.match(/\\(overrightarrow|vecto|vv|vec)\s*\{/);
     const idx = m.index;
     const braceStart = s.indexOf('{', idx);
     const arg = readBalanced(s, braceStart);
@@ -1380,10 +1699,10 @@ function convertTexChunk(tex) {
     s = s.slice(0, idx) + hold(html) + s.slice(arg.end);
   }
 
-  // Angles: \widehat{...}
+  // Angles: \widehat{...}, \goc{...}
   guard = 0;
-  while (/\\widehat\s*\{/.test(s) && guard++ < 15) {
-    const m = s.match(/\\widehat\s*\{/);
+  while (/\\(widehat|goc)\s*\{/.test(s) && guard++ < 15) {
+    const m = s.match(/\\(widehat|goc)\s*\{/);
     const idx = m.index;
     const braceStart = s.indexOf('{', idx);
     const arg = readBalanced(s, braceStart);
@@ -1422,8 +1741,9 @@ function convertTexChunk(tex) {
     s = s.slice(0, idx) + hold(html) + s.slice(arg.end);
   }
 
-  // Blackboard sets
+  // Blackboard sets & Vietnamese shortcuts
   s = s.replace(/\\mathbb\{([A-Z])\}/g, (_, c) => ({ R: 'ℝ', Z: 'ℤ', N: 'ℕ', Q: 'ℚ', C: 'ℂ' }[c] || c));
+  s = s.replace(/\\(R|Z|N|Q|C)(?![a-zA-Z])/g, (_, c) => ({ R: 'ℝ', Z: 'ℤ', N: 'ℕ', Q: 'ℚ', C: 'ℂ' }[c] || c));
 
   // Escape any raw HTML characters (<, >, &) in remaining math text BEFORE inserting HTML tags
   s = esc(s);
@@ -1434,23 +1754,25 @@ function convertTexChunk(tex) {
     [/\\leftarrow(?![a-zA-Z])/g, ' ← '], [/\\rightarrow(?![a-zA-Z])/g, ' → '], [/\\to(?![a-zA-Z])/g, ' → '],
     [/\^\{\\circ\}|\^\\circ(?![a-zA-Z])/g, '°'], [/\\circ(?![a-zA-Z])/g, '°'],
     [/\\infty(?![a-zA-Z])/g, '∞'], [/\\pi(?![a-zA-Z])/g, 'π'],
-    [/\\alpha(?![a-zA-Z])/g, 'α'], [/\\beta(?![a-zA-Z])/g, 'β'], [/\\gamma(?![a-zA-Z])/g, 'γ'],
+    [/\\alpha(?![a-zA-Z])/g, 'α'], [/\\beta(?![a-zA-Z])/g, 'β'], [/\\gamma(?![a-zA-Z])/g, 'γ'], [/\\delta(?![a-zA-Z])/g, 'δ'],
     [/\\varphi(?![a-zA-Z])/g, 'φ'], [/\\phi(?![a-zA-Z])/g, 'ϕ'], [/\\theta(?![a-zA-Z])/g, 'θ'],
     [/\\omega(?![a-zA-Z])/g, 'ω'], [/\\lambda(?![a-zA-Z])/g, 'λ'],
     [/\\Delta(?![a-zA-Z])/g, 'Δ'], [/\\Omega(?![a-zA-Z])/g, 'Ω'], [/\\triangle(?![a-zA-Z])/g, '△'],
     [/\\le(?![a-zA-Z])/g, ' ≤ '], [/\\ge(?![a-zA-Z])/g, ' ≥ '], [/\\ne(?![a-zA-Z])/g, ' ≠ '],
-    [/\\approx(?![a-zA-Z])/g, ' ≈ '], [/\\equiv(?![a-zA-Z])/g, ' ≡ '], [/\\pm(?![a-zA-Z])/g, ' ± '],
-    [/\\cdot(?![a-zA-Z])/g, '·'], [/\\times(?![a-zA-Z])/g, '×'],
+    [/\\approx(?![a-zA-Z])/g, ' ≈ '], [/\\equiv(?![a-zA-Z])/g, ' ≡ '], [/\\pm(?![a-zA-Z])/g, ' ± '], [/\\mp(?![a-zA-Z])/g, ' ∓ '],
+    [/\\cdot(?![a-zA-Z])/g, '·'], [/\\times(?![a-zA-Z])/g, '×'], [/\\div(?![a-zA-Z])/g, '÷'],
     [/\\perp(?![a-zA-Z])/g, ' ⊥ '], [/\\parallel(?![a-zA-Z])/g, ' ∥ '],
     [/\\in(?![a-zA-Z])/g, ' ∈ '], [/\\notin(?![a-zA-Z])/g, ' ∉ '],
-    [/\\subset(?![a-zA-Z])/g, ' ⊂ '], [/\\setminus(?![a-zA-Z])/g, ' \\ '],
-    [/\\cap(?![a-zA-Z])/g, ' ∩ '], [/\\cup(?![a-zA-Z])/g, ' ∪ '], [/\\mid(?![a-zA-Z])/g, ' | '],
+    [/\\subset(?![a-zA-Z])/g, ' ⊂ '], [/\\subseteq(?![a-zA-Z])/g, ' ⊆ '], [/\\setminus(?![a-zA-Z])/g, ' \\ '],
+    [/\\cap(?![a-zA-Z])/g, ' ∩ '], [/\\cup(?![a-zA-Z])/g, ' ∪ '], [/\\varnothing(?![a-zA-Z])/g, '∅'], [/\\mid(?![a-zA-Z])/g, ' | '],
     [/\\forall(?![a-zA-Z])/g, '∀'], [/\\exists(?![a-zA-Z])/g, '∃'],
     [/\\widehat(?![a-zA-Z])/g, '∠'], [/\\angle(?![a-zA-Z])/g, '∠'],
-    [/\\int(?![a-zA-Z])/g, '∫'], [/\\sum(?![a-zA-Z])/g, '∑'],
+    [/\\int(?![a-zA-Z])/g, '∫'], [/\\sum(?![a-zA-Z])/g, '∑'], [/\\prod(?![a-zA-Z])/g, '∏'],
     [/\\lim(?![a-zA-Z])/g, 'lim'], [/\\max(?![a-zA-Z])/g, 'max'], [/\\min(?![a-zA-Z])/g, 'min'],
     [/\\log(?![a-zA-Z])/g, 'log'], [/\\ln(?![a-zA-Z])/g, 'ln'],
     [/\\sin(?![a-zA-Z])/g, 'sin'], [/\\cos(?![a-zA-Z])/g, 'cos'], [/\\tan(?![a-zA-Z])/g, 'tan'], [/\\cot(?![a-zA-Z])/g, 'cot'],
+    [/\\tg(?![a-zA-Z])/g, 'tan'], [/\\cotg(?![a-zA-Z])/g, 'cot'], [/\\arctg(?![a-zA-Z])/g, 'arctan'],
+    [/\\dx(?![a-zA-Z])/g, ' dx'], [/\\dt(?![a-zA-Z])/g, ' dt'], [/\\du(?![a-zA-Z])/g, ' du'], [/\\dy(?![a-zA-Z])/g, ' dy'],
     [/\\displaystyle(?![a-zA-Z])/g, ''], [/\\limits(?![a-zA-Z])/g, ''],
     [/\\left\./g, ''], [/\\right\./g, ''], [/\\left(?![a-zA-Z])/g, ''], [/\\right(?![a-zA-Z])/g, ''],
     [/\\Big(?![a-zA-Z])/g, ''], [/\\big(?![a-zA-Z])/g, ''],
@@ -1484,6 +1806,7 @@ function renderTexEngine(tex, displayMode) {
         throwOnError: false,
         strict: false,
         trust: false,
+        macros: { ...KATEX_VN_MACROS },
       });
     } catch (_) {
       // Fall through to pure HTML fallback
@@ -1981,36 +2304,106 @@ function generateSimilarMistakeExam(user) {
   return exam;
 }
 
-/* ==================== 6. LATEX ex_test & TEXT PARSER ==================== */
-function parsePastedOrFileMath(rawText) {
+/* ==================== 6. LATEX ex_test & WORD/TEXT PARSER (AUTO-KATEX) ==================== */
+function autoClassifyMathClient(text) {
+  const lower = String(text || '').toLowerCase();
+  let topic_id = 't12_hamso', skill_id = 'sk_don_dieu';
+  if (/tích phân|nguyên hàm|\\int|diện tích hình phẳng|thể tích khối tròn xoay/.test(lower)) {
+    topic_id = 't12_tichphan';
+    skill_id = /diện tích|thể tích/.test(lower) ? 'sk_ungdung_tp' : 'sk_tichphan_cb';
+  } else if (/mặt phẳng|đường thẳng|mặt cầu|khoảng cách từ điểm.*mặt phẳng/.test(lower) && /oxyz|x\s*[+-].*y.*z|tọa độ/.test(lower)) {
+    topic_id = 't12_oxyz_pt';
+    skill_id = /mặt cầu/.test(lower) ? 'sk_matcau' : 'sk_matphang_dt';
+  } else if (/vectơ|\\vec|\\vv|\\overrightarrow|tích vô hướng|oxyz/.test(lower)) {
+    topic_id = 't12_oxyz_vecto';
+    skill_id = 'sk_vecto_oxyz';
+  } else if (/mẫu số liệu ghép nhóm|tứ phân vị|phương sai|độ lệch chuẩn|khoảng biến thiên/.test(lower)) {
+    topic_id = 't12_thongke';
+    skill_id = 'sk_ghepnhom';
+  } else if (/bayes|xác suất có điều kiện|xác suất toàn phần|biết rằng/.test(lower)) {
+    topic_id = 't12_xacsuat';
+    skill_id = 'sk_bayes';
+  } else if (/log_|\\log|\\ln|mũ|lũy thừa|2\^x|e\^x|lãi suất|tăng trưởng/.test(lower)) {
+    topic_id = 't11_mulog';
+    skill_id = 'sk_pt_mulog';
+  } else if (/cấp số cộng|cấp số nhân|dãy số|u_n/.test(lower)) {
+    topic_id = 't11_dayso';
+    skill_id = 'sk_csc_csn';
+  } else if (/\\sin|\\cos|\\tan|\\tg|\\cot|lượng giác/.test(lower)) {
+    topic_id = 't11_luonggiac';
+    skill_id = 'sk_pt_lg';
+  } else if (/hình chóp|lăng trụ|góc nhị diện|vuông góc|khoảng cách giữa hai đường thẳng/.test(lower)) {
+    topic_id = 't11_khonggian';
+    skill_id = 'sk_goc_kc_kg';
+  } else if (/tổ hợp|chỉnh hợp|hoán vị|xác suất|gieo xúc xắc|rút ngẫu nhiên/.test(lower)) {
+    topic_id = 't10_tohop';
+    skill_id = 'sk_dem_xs';
+  } else if (/bất phương trình bậc nhất hai ẩn|miền nghiệm|lợi nhuận lớn nhất|chi phí thấp nhất/.test(lower)) {
+    topic_id = 't10_hbpt';
+    skill_id = 'sk_qhtt';
+  } else {
+    topic_id = 't12_hamso';
+    if (/cực trị|cực đại|cực tiểu/.test(lower)) skill_id = 'sk_cuctri';
+    else if (/tiệm cận/.test(lower)) skill_id = 'sk_tiemcan';
+    else if (/lớn nhất|nhỏ nhất|gtln|gtnn|tối ưu/.test(lower)) skill_id = 'sk_gtln_gtnn';
+  }
+  let diff = 'TH';
+  if (/tham số m|lớn nhất.*thực tế|chi phí thấp nhất|tối ưu|lợi nhuận|bayes|chéo nhau/.test(lower)) {
+    diff = /tham số m|chéo nhau|tối ưu.*lãi/.test(lower) ? 'VDC' : 'VD';
+  } else if (/tìm đạo hàm|tập xác định|tọa độ tâm|vectơ pháp tuyến|công thức nào|tiệm cận đứng/.test(lower)) {
+    diff = 'NB';
+  }
+  return { topic_id, skill_id, diff };
+}
+
+function parseExamWithKaTeX(rawText, autoSanitize = true) {
+  const san = autoSanitize ? sanitizeExamText(rawText) : { text: String(rawText || ''), stats: { invisibleChars:0, unicodeMath:0, vnMacros:0, bareLatex:0, unbalancedDelims:0, texWrappersCleaned:0, totalFixed:0 } };
+  const text = san.text;
   const out = [];
-  if (rawText.includes('\\begin{ex}')) {
+
+  if (text.includes('\\begin{ex}')) {
     const re = /\\begin\{ex\}([\s\S]*?)\\end\{ex\}/g;
     let m;
-    while ((m = re.exec(rawText)) !== null) {
+    while ((m = re.exec(text)) !== null) {
       let blk = m[1].trim(), explain = '';
       const lg = blk.indexOf('\\loigiai');
-      if (lg !== -1) { explain = readBalanced(blk, blk.indexOf('{', lg)).content; blk = blk.slice(0, lg).trim(); }
+      if (lg !== -1) {
+        const bStart = blk.indexOf('{', lg);
+        if (bStart !== -1) {
+          explain = readBalanced(blk, bStart).content.trim();
+          blk = blk.slice(0, lg).trim();
+        }
+      }
       if (blk.includes('\\choiceTF')) {
         const idx = blk.indexOf('\\choiceTF');
         const stem = blk.slice(0, idx).trim();
         let c = idx + 9;
+        while (c < blk.length && /\s/.test(blk[c])) c++;
+        if (blk[c] === '[') { const rb = blk.indexOf(']', c); if (rb !== -1) c = rb + 1; }
         const sts = [];
         for (const k of ['a','b','c','d']) {
           while (c < blk.length && /\s/.test(blk[c])) c++;
           const r = readBalanced(blk, c); c = r.end;
           sts.push({ k, t: r.content.replace(/\\True\b\s*/g, '').trim(), ok: /\\True\b/.test(r.content) });
         }
-        out.push({ id: 'imp_' + Math.random().toString(36).slice(2,8), topic_id: 't12_hamso', skill_id: 'sk_cuctri', type: 'TRUE_FALSE', diff: 'TH', content: stem, payload: { statements: sts }, explain });
+        const cls = autoClassifyMathClient(stem + ' ' + sts.map((s) => s.t).join(' '));
+        out.push({ id: 'imp_' + Math.random().toString(36).slice(2,8), ...cls, type: 'TRUE_FALSE', content: stem, payload: { statements: sts }, explain });
       } else if (blk.includes('\\shortans')) {
         const idx = blk.indexOf('\\shortans');
         const stem = blk.slice(0, idx).trim();
-        const ans = readBalanced(blk, blk.indexOf('{', idx)).content.replace(/\$/g,'').trim();
-        out.push({ id: 'imp_' + Math.random().toString(36).slice(2,8), topic_id: 't12_tichphan', skill_id: 'sk_tichphan_cb', type: 'SHORT_ANSWER', diff: 'TH', content: stem, payload: { answer: ans || '0' }, explain });
+        let c = idx + 9;
+        while (c < blk.length && /\s/.test(blk[c])) c++;
+        if (blk[c] === '[') { const rb = blk.indexOf(']', c); if (rb !== -1) c = rb + 1; }
+        const bStart = blk.indexOf('{', c);
+        const ans = bStart !== -1 ? readBalanced(blk, bStart).content.replace(/\$/g,'').replace(',','.').trim() : '0';
+        const cls = autoClassifyMathClient(stem);
+        out.push({ id: 'imp_' + Math.random().toString(36).slice(2,8), ...cls, type: 'SHORT_ANSWER', content: stem, payload: { answer: ans || '0' }, explain });
       } else if (blk.includes('\\choice')) {
         const idx = blk.indexOf('\\choice');
         const stem = blk.slice(0, idx).trim();
         let c = idx + 7, correct = 'A';
+        while (c < blk.length && /\s/.test(blk[c])) c++;
+        if (blk[c] === '[') { const rb = blk.indexOf(']', c); if (rb !== -1) c = rb + 1; }
         const opts = [];
         for (const k of ['A','B','C','D']) {
           while (c < blk.length && /\s/.test(blk[c])) c++;
@@ -2018,46 +2411,96 @@ function parsePastedOrFileMath(rawText) {
           if (/\\True\b/.test(r.content)) correct = k;
           opts.push({ k, t: r.content.replace(/\\True\b\s*/g, '').trim() });
         }
-        out.push({ id: 'imp_' + Math.random().toString(36).slice(2,8), topic_id: 't12_hamso', skill_id: 'sk_don_dieu', type: 'MCQ', diff: 'TH', content: stem, payload: { options: opts, correct }, explain });
+        const cls = autoClassifyMathClient(stem + ' ' + opts.map((o) => o.t).join(' '));
+        out.push({ id: 'imp_' + Math.random().toString(36).slice(2,8), ...cls, type: 'MCQ', content: stem, payload: { options: opts, correct }, explain });
       }
     }
-    return out;
-  }
-  // Fallback Vietnamese plain text / Word text parser
-  const blocks = rawText.split(/(?=Câu\s+\d+\s*[.:])/i).filter((b) => /^Câu\s+\d+/i.test(b.trim()));
-  for (const b of blocks) {
-    let body = b.replace(/^Câu\s+\d+\s*[.:]\s*/i, '').trim();
-    let explain = '', ansHint = '';
-    const lg = body.match(/(?:Lời giải|Giải)\s*[:.]\s*([\s\S]*)$/i);
-    if (lg) { explain = lg[1].trim(); body = body.slice(0, lg.index).trim(); }
-    const da = body.match(/(?:Đáp án|Đáp số)\s*[:.]\s*([^\n]+)/i);
-    if (da) { ansHint = da[1].trim(); body = body.replace(da[0], '').trim(); }
-    if (/\bA\.\s/.test(body) && /\bB\.\s/.test(body)) {
-      const idx = body.search(/\bA\.\s/);
-      const stem = body.slice(0, idx).trim();
-      const opts = [];
-      const reO = /\b([ABCD])\.\s*([\s\S]*?)(?=(?:\s[ABCD]\.\s)|$)/g;
-      let om;
-      while ((om = reO.exec(body.slice(idx))) !== null) opts.push({ k: om[1], t: om[2].trim() });
-      const cm = ansHint.match(/[ABCD]/i);
-      if (opts.length >= 2) out.push({ id: 'imp_' + Math.random().toString(36).slice(2,8), topic_id: 't12_hamso', skill_id: 'sk_don_dieu', type: 'MCQ', diff: 'TH', content: stem, payload: { options: opts.slice(0,4), correct: cm ? cm[0].toUpperCase() : 'A' }, explain });
-    } else if (/a\)\s/.test(body) && /b\)\s/.test(body)) {
-      const idx = body.search(/a\)\s/);
-      const stem = body.slice(0, idx).trim();
-      const sts = [];
-      const reS = /([abcd])\)\s*([\s\S]*?)(?=(?:\n\s*[abcd]\)\s)|$)/gi;
-      let sm;
-      while ((sm = reS.exec(body.slice(idx))) !== null) {
-        const raw = sm[2].trim();
-        sts.push({ k: sm[1].toLowerCase(), t: raw.replace(/\((?:Đúng|Sai)\)/gi,'').trim(), ok: !/\(Sai\)/i.test(raw) });
+  } else {
+    // Vietnamese Word / Text / PDF exam parser supporting PHẦN I / II / III
+    const lines = text.split('\n');
+    let currentPart = 1;
+    let cur = null;
+    const blocks = [];
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      if (/^PHẦN\s*I\b(?!I)/i.test(line) || /trắc nghiệm nhiều (phương án|lựa chọn)/i.test(line)) { currentPart = 1; continue; }
+      if (/^PHẦN\s*II\b(?!I)/i.test(line) || /trắc nghiệm đúng\s*[/-]?\s*sai/i.test(line)) { currentPart = 2; continue; }
+      if (/^PHẦN\s*III\b/i.test(line) || /trả lời ngắn/i.test(line)) { currentPart = 3; continue; }
+      if (/^(?:Câu|Bài)\s+\d+\s*[.:]/i.test(line)) {
+        if (cur) blocks.push(cur);
+        cur = { part: currentPart, lines: [line.replace(/^(?:Câu|Bài)\s+\d+\s*[.:]\s*/i, '')] };
+      } else if (cur) {
+        cur.lines.push(line);
       }
-      if (sts.length === 4) out.push({ id: 'imp_' + Math.random().toString(36).slice(2,8), topic_id: 't12_hamso', skill_id: 'sk_cuctri', type: 'TRUE_FALSE', diff: 'TH', content: stem, payload: { statements: sts }, explain });
-    } else {
-      const nm = ansHint.match(/-?\d+(?:[.,]\d+)?/);
-      out.push({ id: 'imp_' + Math.random().toString(36).slice(2,8), topic_id: 't12_tichphan', skill_id: 'sk_tichphan_cb', type: 'SHORT_ANSWER', diff: 'TH', content: body, payload: { answer: nm ? nm[0].replace(',','.') : '0' }, explain });
+    }
+    if (cur) blocks.push(cur);
+
+    for (const blk of blocks) {
+      let body = blk.lines.join('\n').trim();
+      let explain = '', ansHint = '';
+      const lg = body.match(/(?:Lời giải|Hướng dẫn giải|Giải)\s*[:.]\s*([\s\S]*)$/i);
+      if (lg) { explain = lg[1].trim(); body = body.slice(0, lg.index).trim(); }
+      const da = body.match(/(?:Đáp án|Đáp số|Chọn)\s*[:.]\s*([^\n]+)/i);
+      if (da) { ansHint = da[1].trim(); body = body.replace(da[0], '').trim(); }
+
+      const hasABCD = /(?:^|\s)A\.\s/.test(body) && /(?:^|\s)B\.\s/.test(body);
+      const hasTF = /(?:^|\n)\s*a\)\s/.test(body) && /(?:^|\n)\s*b\)\s/.test(body);
+
+      if (hasTF) {
+        const idx = body.search(/(?:^|\n)\s*a\)\s/);
+        const stem = body.slice(0, idx).trim();
+        const sts = [];
+        const keyFlags = ansHint.toUpperCase().replace(/[^ĐDSF]/g, '');
+        const reS = /(?:^|\n)\s*([abcd])\)\s*([\s\S]*?)(?=(?:\n\s*[abcd]\)\s)|$)/gi;
+        let sm, sIdx = 0;
+        while ((sm = reS.exec(body.slice(idx))) !== null) {
+          const raw = sm[2].trim();
+          const expT = /\(Đúng\)|\[Đ\]/i.test(raw);
+          const expF = /\(Sai\)|\[S\]/i.test(raw);
+          const fl = keyFlags[sIdx];
+          const ok = expT ? true : expF ? false : fl ? (fl === 'Đ' || fl === 'D') : true;
+          sts.push({ k: sm[1].toLowerCase(), t: raw.replace(/\((?:Đúng|Sai)\)|\[[ĐS]\]/gi, '').trim(), ok });
+          sIdx++;
+        }
+        if (sts.length === 4) {
+          const cls = autoClassifyMathClient(stem + ' ' + sts.map((s) => s.t).join(' '));
+          out.push({ id: 'imp_' + Math.random().toString(36).slice(2,8), ...cls, type: 'TRUE_FALSE', content: stem, payload: { statements: sts }, explain });
+        }
+      } else if (hasABCD) {
+        const idx = body.search(/(?:^|\s)A\.\s/);
+        const stem = body.slice(0, idx).trim();
+        const opts = [];
+        const reO = /(?:^|\s)([ABCD])\.\s*([\s\S]*?)(?=(?:\s[ABCD]\.\s)|$)/g;
+        let om;
+        while ((om = reO.exec(body.slice(idx))) !== null) opts.push({ k: om[1], t: om[2].trim() });
+        const cm = (ansHint || explain).match(/\b([ABCD])\b/i);
+        if (opts.length >= 2) {
+          const cls = autoClassifyMathClient(stem + ' ' + opts.map((o) => o.t).join(' '));
+          out.push({ id: 'imp_' + Math.random().toString(36).slice(2,8), ...cls, type: 'MCQ', content: stem, payload: { options: opts.slice(0,4), correct: cm ? cm[1].toUpperCase() : 'A' }, explain });
+        }
+      } else if (body.length > 6) {
+        const nm = (ansHint || explain).match(/-?\d+(?:[.,]\d+)?/);
+        const cls = autoClassifyMathClient(body);
+        out.push({ id: 'imp_' + Math.random().toString(36).slice(2,8), ...cls, type: 'SHORT_ANSWER', content: body, payload: { answer: nm ? nm[0].replace(',','.') : '0' }, explain });
+      }
     }
   }
-  return out;
+
+  // Validate all parsed text through KaTeX
+  const combinedText = out.map((q) => [
+    q.content,
+    q.explain,
+    ...(q.payload.options || []).map((o) => o.t),
+    ...(q.payload.statements || []).map((s) => s.t),
+  ].join(' ')).join('\n');
+  const validation = validateKaTeXText(combinedText || text);
+
+  return { questions: out, cleanedText: text, stats: san.stats, validation };
+}
+
+function parsePastedOrFileMath(rawText) {
+  return parseExamWithKaTeX(rawText, true).questions;
 }
 
 /* ==================== 7. SVG CHARTS (NO EXTERNAL CDN) ==================== */
@@ -3036,14 +3479,14 @@ function renderTeacherBank() {
   const appCnt = DB.questions.filter((q) => q.status === 'APPROVED').length;
   const penCnt = DB.questions.filter((q) => q.status === 'PENDING').length;
 
-  setPageHeader('Ngân hàng Câu hỏi, Nhập File & Thu thập Web', 'Quản lý kho câu hỏi 12–4–6, nhập Word/LaTeX ex_test/Text và duyệt câu hỏi lấy từ web Toán.');
+  setPageHeader('Ngân hàng Câu hỏi, Up đề KaTeX & Thu thập Web', 'Tải lên đề Word (.docx) / LaTeX ex_test / MathType tự chuẩn hóa ký tự dùng ngay với KaTeX, hoặc duyệt câu hỏi từ web Toán.');
 
   $('#page-content').innerHTML = `
     <div role="tablist" aria-label="Phân mục ngân hàng câu hỏi" class="flex gap-1 border-b border-[var(--border)] overflow-x-auto whitespace-nowrap">
       ${[
         ['APPROVED', `Kho chính thức (${appCnt})`],
         ['PENDING', `Hàng đợi duyệt Web (${penCnt})`],
-        ['UPLOAD', 'Nhập Word / LaTeX / Soạn tay'],
+        ['UPLOAD', 'Up đề Word / LaTeX / KaTeX'],
         ['WEB', 'Thu thập tự động từ Web Toán'],
       ].map(([k, l]) => `<button type="button" role="tab" aria-selected="${UI.bankSub === k}" data-bsub="${k}" class="min-h-[40px] px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${UI.bankSub === k ? 'border-[var(--primary)] text-[var(--primary)]' : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">${l}</button>`).join('')}
     </div>
@@ -3162,84 +3605,485 @@ function renderTeacherBank() {
     $$('[data-rj]').forEach((b) => b.addEventListener('click', () => removeWithUndo(b.dataset.rj, 'Đã loại bỏ câu hỏi khỏi hàng đợi.')));
     $$('[data-del]').forEach((b) => b.addEventListener('click', () => removeWithUndo(b.dataset.del, 'Đã xóa câu hỏi khỏi ngân hàng.')));
   } else if (UI.bankSub === 'UPLOAD') {
+    const embedSnippet = `<script src="https://thptchuyenlc.github.io/lientoan/katex-embed.js" data-auto-render="true"><\/script>`;
+    const mathBtns = [
+      ['Phân số', '$\\dfrac{a}{b}$'],
+      ['Căn bậc 2', '$\\sqrt{x}$'],
+      ['Tích phân', '$\\int_0^1 f(x)\\,\\mathrm{d}x$'],
+      ['Giới hạn', '$\\lim_{x \\to +\\infty}$'],
+      ['Vectơ', '$\\overrightarrow{AB}$'],
+      ['Hệ PT { }', '$\\heva{x + y = 2 \\\\ x - y = 0}$'],
+      ['Hoặc [ ]', '$\\hoac{x = 1 \\\\ x = 2}$'],
+      ['Logarit', '$\\log_2(x - 1)$'],
+      ['Góc °', '$60^{\\circ}$'],
+      ['≤ / ≥ / ∞', '$\\le \\; \\ge \\; \\infty$'],
+    ];
+
     body.innerHTML = `
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="surface-card rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
-          <h3 class="text-sm font-bold">Nhập từ LaTeX (<code translate="no">ex_test</code>) hoặc văn bản đề Word/Text</h3>
-          <p class="text-xs text-[var(--muted-foreground)]">Chọn tệp <code translate="no">.tex</code> / <code translate="no">.txt</code> hoặc bấm nút điền mẫu chuẩn 3 dạng (<code translate="no">\\choice</code>, <code translate="no">\\choiceTF</code>, <code translate="no">\\shortans</code>). Nhấn <kbd class="px-1 py-0.5 rounded border border-[var(--border)]">Ctrl+Enter</kbd> để nhập nhanh.</p>
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="sr-only" for="imp-file">Chọn tệp đề Toán</label>
-            <input type="file" id="imp-file" accept=".tex,.txt" class="text-xs" />
-            <button type="button" id="btn-fill-tex" class="min-h-[36px] rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer">Điền mẫu LaTeX ex_test</button>
+      <div class="surface-card rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--content)] text-[11px] font-semibold text-[var(--primary)] mb-1.5">
+              <span>KaTeX v0.16.21</span><span>·</span><span>Word OMML (.docx)</span><span>·</span><span>LaTeX ex_test &amp; MathType</span>
+            </div>
+            <h3 class="text-base font-bold">Bộ nhúng KaTeX &amp; Up đề dùng ngay (Tự sửa lỗi ký tự)</h3>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Kéo thả tệp <code translate="no">.docx</code> / <code translate="no">.tex</code> / <code translate="no">.txt</code> hoặc dán trực tiếp từ Word, MathType, PDF — hệ thống tự giải mã Word Equation, chuẩn hóa macro Toán Việt Nam (<code translate="no">\\heva</code>, <code translate="no">\\hoac</code>, <code translate="no">\\vv</code>, <code translate="no">\\goc</code>), sửa ký tự Unicode (<code translate="no">x³</code>, <code translate="no">log₂</code>, <code translate="no">≤</code>, <code translate="no">√</code>) và xem trước KaTeX ngay lập tức.</p>
           </div>
-          <label for="imp-raw" class="sr-only">Nội dung câu hỏi cần phân tích</label>
-          <textarea id="imp-raw" rows="8" spellcheck="false" placeholder="Dán mã \\begin{ex}…\\end{ex} hoặc nội dung Câu 1. A. B. C. D.…" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-base sm:text-xs font-mono"></textarea>
-          <button type="button" id="btn-run-imp" class="w-full min-h-[42px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] py-2 text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer">Phân tích &amp; Nhập vào kho</button>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer select-none px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            <input type="checkbox" id="imp-autosan" checked class="accent-[var(--primary)]" />
+            <span>Tự sửa ký tự &amp; macro KaTeX</span>
+          </label>
         </div>
 
-        <div class="surface-card rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
-          <h3 class="text-sm font-bold">Soạn tay câu hỏi Toán (Xem trước công thức trực tiếp)</h3>
-          <form id="f-man-q" class="space-y-3 text-xs">
-            <div class="grid grid-cols-2 gap-2">
+        <div id="imp-dropzone" class="rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--background)] p-4 transition-colors">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <label for="imp-file" class="min-h-[38px] inline-flex items-center gap-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] px-3.5 py-1.5 text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer">
+                <span>Chọn tệp đề (.docx / .tex / .txt)</span>
+              </label>
+              <input type="file" id="imp-file" accept=".docx,.tex,.txt,.md" class="hidden" />
+              <span id="imp-file-status" class="text-xs text-[var(--muted-foreground)]">hoặc kéo thả tệp vào khung này…</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="btn-fill-word" class="min-h-[34px] rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer">Mẫu Word / MathType lỗi ký tự</button>
+              <button type="button" id="btn-fill-tex" class="min-h-[34px] rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer">Mẫu LaTeX ex_test</button>
+              <button type="button" id="btn-clean-box" class="min-h-[34px] rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer">Chuẩn hóa vào khung</button>
+              <button type="button" id="btn-clear-imp" class="min-h-[34px] rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] transition-colors cursor-pointer">Xóa</button>
+            </div>
+          </div>
+          <div id="imp-ole-warn" class="hidden mt-3 rounded-lg border border-[var(--warning)] bg-[var(--card)] px-3 py-2 text-xs">
+            <strong>Lưu ý MathType dạng ảnh OLE trong Word:</strong> Tệp có chứa công thức MathType dạng đối tượng nhúng cũ. Để chuyển sang LaTeX 100% không mất ký tự, hãy mở tệp trong Word → tab <strong>MathType</strong> → bấm <strong>Toggle TeX</strong> → lưu lại và tải lên khung này.
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label for="imp-raw" class="text-xs font-bold">1. Nội dung đề gốc (Dán trực tiếp hoặc nạp từ tệp)</label>
+              <span class="text-[11px] text-[var(--muted-foreground)]"><kbd class="px-1 py-0.5 rounded border border-[var(--border)]">Ctrl+Enter</kbd> nhập nhanh</span>
+            </div>
+            <textarea id="imp-raw" rows="12" spellcheck="false" placeholder="Dán trực tiếp đề từ Word / MathType / PDF hoặc mã \\begin{ex}…\\end{ex} tại đây. Mọi công thức sẽ được tự chuẩn hóa & xem trước KaTeX ở cột bên phải…" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-base sm:text-xs font-mono leading-relaxed"></textarea>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
-                <label for="mq-type" class="block font-semibold mb-1">Dạng câu hỏi</label>
-                <select id="mq-type" class="w-full min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-base sm:text-xs"><option value="MCQ">Phần I · MCQ</option><option value="SHORT_ANSWER">Phần III · Trả lời ngắn</option></select>
+                <label for="imp-exam-title" class="sr-only">Tên đề thi nếu tạo đề dùng ngay</label>
+                <input id="imp-exam-title" type="text" autocomplete="off" placeholder="Tên đề nếu tạo đề dùng ngay (tùy chọn)…" class="w-full min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-xs" />
+              </div>
+              <div class="flex gap-2">
+                <button type="button" id="btn-run-imp" class="flex-1 min-h-[40px] rounded-lg border border-[var(--primary)] bg-[var(--card)] text-[var(--primary)] px-3 py-2 text-xs font-semibold hover:opacity-85 transition-opacity cursor-pointer">Nhập vào kho</button>
+                <button type="button" id="btn-run-imp-exam" class="flex-1 min-h-[40px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] px-3 py-2 text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer">Nhập &amp; Tạo đề dùng ngay</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold">2. Xem trước KaTeX trực tiếp (Chưa cần lưu)</span>
+              <div id="imp-diag" class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">Chờ nội dung đề…</span>
+              </div>
+            </div>
+            <div id="imp-preview" aria-live="polite" class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-2.5 max-h-[340px] overflow-y-auto text-xs">
+              <div class="py-10 text-center text-[var(--muted-foreground)] space-y-1.5">
+                <p class="font-semibold text-[var(--foreground)]">Khung xem trước KaTeX thời gian thực</p>
+                <p>Hãy tải lên tệp <code translate="no">.docx</code> / <code translate="no">.tex</code> hoặc bấm <strong>"Mẫu Word / MathType lỗi ký tự"</strong> để kiểm chứng khả năng tự động sửa ký tự &amp; dựng công thức.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="surface-card rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+          <h3 class="text-sm font-bold">Soạn tay câu hỏi Toán (Thanh chèn nhanh KaTeX)</h3>
+          <div class="flex flex-wrap gap-1.5" role="toolbar" aria-label="Chèn nhanh công thức KaTeX">
+            ${mathBtns.map(([lbl, tex]) => `<button type="button" data-ins="${esc(tex)}" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[11px] font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer">${esc(lbl)}</button>`).join('')}
+          </div>
+          <form id="f-man-q" class="space-y-3 text-xs">
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label for="mq-type" class="block font-semibold mb-1">Dạng câu</label>
+                <select id="mq-type" class="w-full min-h-[38px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-base sm:text-xs">
+                  <option value="MCQ">Phần I · MCQ</option>
+                  <option value="TRUE_FALSE">Phần II · Đúng/Sai</option>
+                  <option value="SHORT_ANSWER">Phần III · Trả lời ngắn</option>
+                </select>
               </div>
               <div>
                 <label for="mq-diff" class="block font-semibold mb-1">Mức độ</label>
-                <select id="mq-diff" class="w-full min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-base sm:text-xs"><option value="NB">Nhận biết</option><option value="TH" selected>Thông hiểu</option><option value="VD">Vận dụng</option><option value="VDC">Vận dụng cao</option></select>
+                <select id="mq-diff" class="w-full min-h-[38px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-base sm:text-xs"><option value="NB">Nhận biết</option><option value="TH" selected>Thông hiểu</option><option value="VD">Vận dụng</option><option value="VDC">Vận dụng cao</option></select>
+              </div>
+              <div>
+                <label for="mq-topic" class="block font-semibold mb-1">Chuyên đề</label>
+                <select id="mq-topic" class="w-full min-h-[38px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-base sm:text-xs">${TOPICS.map((t) => `<option value="${t.id}">Lớp ${t.grade} · ${esc(t.short)}</option>`).join('')}</select>
               </div>
             </div>
             <div>
-              <label for="mq-topic" class="block font-semibold mb-1">Chuyên đề Toán</label>
-              <select id="mq-topic" class="w-full min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-base sm:text-xs">${TOPICS.map((t) => `<option value="${t.id}">Lớp ${t.grade} · ${esc(t.short)}</option>`).join('')}</select>
+              <label for="mq-txt" class="block font-semibold mb-1">Nội dung câu hỏi (tự chuẩn hóa ký tự khi gõ)</label>
+              <textarea id="mq-txt" rows="3" required placeholder="VD: Tính $\\int_0^2 3x^2\\,\\mathrm{d}x$ hoặc dán thẳng x³ - 3x² + 2…" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 text-base sm:text-xs"></textarea>
             </div>
-            <div>
-              <label for="mq-txt" class="block font-semibold mb-1">Nội dung câu hỏi (dùng LaTeX trong dấu <code>$…$</code>)</label>
-              <textarea id="mq-txt" rows="3" required placeholder="VD: Tính $\\int_0^2 3x^2\\,\\mathrm{d}x$…" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 text-base sm:text-xs"></textarea>
-            </div>
-            <div id="mq-prev" aria-live="polite" class="rounded-lg border border-dashed border-[var(--border)] bg-[var(--background)] p-2.5 min-h-[44px] text-sm"><span class="text-xs text-[var(--muted-foreground)]">Xem trước công thức hiển thị tại đây…</span></div>
-            <div>
-              <label for="mq-ans" class="block font-semibold mb-1">Đáp án đúng</label>
-              <input id="mq-ans" required autocomplete="off" placeholder="Nhập đáp án đúng (VD: $8$ hoặc 12)…" class="w-full min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-xs" />
-            </div>
+            <div id="mq-prev" aria-live="polite" class="rounded-lg border border-dashed border-[var(--border)] bg-[var(--background)] p-2.5 min-h-[44px] text-sm"><span class="text-xs text-[var(--muted-foreground)]">Xem trước công thức KaTeX tại đây…</span></div>
+            <div id="mq-payload-box" class="space-y-2"></div>
             <button type="submit" class="w-full min-h-[42px] rounded-lg bg-[var(--success)] text-[var(--primary-foreground)] py-2 font-semibold hover:opacity-90 transition-opacity cursor-pointer">Lưu câu hỏi vào Ngân hàng</button>
           </form>
         </div>
+
+        <div class="surface-card rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3 flex flex-col justify-between">
+          <div class="space-y-3">
+            <div>
+              <h3 class="text-sm font-bold">Mã nhúng KaTeX dùng cho website khác (<code translate="no">katex-embed.js</code>)</h3>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1">Ngoài việc hoạt động sẵn trong ToánThi 12–4–6, bạn có thể dán đúng 1 dòng dưới đây vào cuối thẻ <code translate="no">&lt;head&gt;</code> của bất kỳ trang web trường học, Moodle, WordPress hay Blogspot nào để tự động nạp KaTeX + sửa lỗi ký tự Toán Việt Nam:</p>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-[11px] overflow-x-auto select-all" translate="no">${esc(embedSnippet)}</div>
+            <button type="button" id="btn-copy-embed" class="min-h-[38px] rounded-lg border border-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition-colors cursor-pointer">Sao chép mã nhúng KaTeX</button>
+            <div class="rounded-lg bg-[var(--content)] p-3 text-xs space-y-1.5">
+              <div class="font-bold">Các ký tự &amp; lệnh được tự động chuẩn hóa:</div>
+              <ul class="list-disc pl-4 space-y-1 text-[var(--muted-foreground)]">
+                <li><strong>Word Equation (.docx):</strong> Giải mã trực tiếp phân số, căn, tích phân, giới hạn, vectơ, hệ phương trình OMML sang LaTeX.</li>
+                <li><strong>Macro Toán Việt Nam (<code translate="no">ex_test</code>):</strong> <code translate="no">\\heva</code>, <code translate="no">\\hoac</code>, <code translate="no">\\vv</code>, <code translate="no">\\vecto</code>, <code translate="no">\\goc</code>, <code translate="no">\\tg</code>, <code translate="no">\\cotg</code>, <code translate="no">\\R</code>, <code translate="no">\\dx</code>.</li>
+                <li><strong>Lỗi copy-paste Word / PDF / MathType:</strong> Ký tự ẩn <code translate="no">ZWSP/NBSP</code>, mũ/chỉ số Unicode (<code translate="no">x³</code>, <code translate="no">log₂</code>), toán tử (<code translate="no">≤ ≥ ≠ ± ∞ √ ℝ</code>), thiếu dấu <code translate="no">$</code> hoặc ngoặc <code translate="no">{ }</code> chưa đóng.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="text-[11px] text-[var(--muted-foreground)] border-t border-[var(--border)] pt-2.5">
+            API JavaScript công khai: <code translate="no">window.ToanThiKaTeX.sanitizeText()</code>, <code translate="no">renderToHTML()</code>, <code translate="no">extractDocx()</code>, <code translate="no">validate()</code>.
+          </div>
+        </div>
       </div>
     `;
-    $('#imp-file').addEventListener('change', async (e) => {
-      const f = e.target.files[0]; if (f) $('#imp-raw').value = await f.text();
-    });
-    $('#btn-fill-tex').addEventListener('click', () => {
-      $('#imp-raw').value = `\\begin{ex}\nCho hàm số $y = x^3 - 3x + 2$. Số điểm cực trị của hàm số là:\n\\choice\n{\\True $2$}\n{$3$}\n{$1$}\n{$0$}\n\\loigiai{$y'=3x^2-3=0 \\Leftrightarrow x=\\pm 1$.}\n\\end{ex}\n\n\\begin{ex}\nTính tích phân $I = \\int_0^3 (2x + 1)\\,\\mathrm{d}x$.\n\\shortans{12}\n\\loigiai{$I=[x^2+x]_0^3 = 12$.}\n\\end{ex}`;
-    });
-    const runImport = () => {
-      const parsed = parsePastedOrFileMath($('#imp-raw').value);
-      if (!parsed.length) { toast('Không nhận diện được câu hỏi chuẩn. Hãy bấm "Điền mẫu LaTeX ex_test" để xem định dạng.', 'error'); $('#imp-raw').focus(); return; }
-      parsed.forEach((q) => DB.questions.unshift({ ...q, status: 'APPROVED', source: 'TEACHER', sourceUrl: '' }));
-      saveDB();
-      toast(`Đã bóc tách và nhập thành công ${parsed.length} câu hỏi!`, 'success');
-      UI.bankSub = 'APPROVED'; renderTeacherBank();
-    };
-    $('#btn-run-imp').addEventListener('click', runImport);
-    bindCmdEnter($('#imp-raw'), runImport);
 
-    $('#mq-txt').addEventListener('input', () => {
-      const v = $('#mq-txt').value.trim();
-      $('#mq-prev').innerHTML = v ? renderMathText(v) : '<span class="text-xs text-[var(--muted-foreground)]">Xem trước công thức hiển thị tại đây…</span>';
+    // ---- Live preview & diagnostics state for Uploader ----
+    let lastParsedResult = { questions: [], cleanedText: '', stats: {}, validation: { formulaCount: 0, errorCount: 0, errors: [] } };
+    let previewTimer = null;
+
+    const refreshImportPreview = () => {
+      const raw = $('#imp-raw').value;
+      const autoSan = $('#imp-autosan').checked;
+      if (!raw.trim()) {
+        lastParsedResult = { questions: [], cleanedText: '', stats: {}, validation: { formulaCount: 0, errorCount: 0, errors: [] } };
+        $('#imp-diag').innerHTML = '<span class="px-2 py-0.5 rounded bg-[var(--content)] text-[var(--muted-foreground)]">Chờ nội dung đề…</span>';
+        $('#imp-preview').innerHTML = `<div class="py-10 text-center text-[var(--muted-foreground)] space-y-1.5"><p class="font-semibold text-[var(--foreground)]">Khung xem trước KaTeX thời gian thực</p><p>Hãy tải lên tệp <code translate="no">.docx</code> / <code translate="no">.tex</code> hoặc bấm <strong>"Mẫu Word / MathType lỗi ký tự"</strong> để xem kết quả ngay.</p></div>`;
+        return;
+      }
+
+      const res = parseExamWithKaTeX(raw, autoSan);
+      lastParsedResult = res;
+      const qs = res.questions;
+      const c1 = qs.filter((q) => q.type === 'MCQ').length;
+      const c2 = qs.filter((q) => q.type === 'TRUE_FALSE').length;
+      const c3 = qs.filter((q) => q.type === 'SHORT_ANSWER').length;
+      const v = res.validation;
+      const fixedCnt = res.stats.totalFixed || 0;
+
+      $('#imp-diag').innerHTML = `
+        <span class="px-2 py-0.5 rounded bg-[var(--content)] font-semibold tabular-nums">${qs.length} câu (${c1}–${c2}–${c3})</span>
+        ${fixedCnt > 0 ? `<span class="px-2 py-0.5 rounded font-semibold" style="background:color-mix(in srgb,var(--chart-1) 14%,transparent);color:var(--chart-1)">Đã tự sửa ${fixedCnt} ký tự/macro</span>` : ''}
+        <span class="px-2 py-0.5 rounded font-semibold tabular-nums" style="background:color-mix(in srgb,${v.errorCount ? 'var(--error)' : 'var(--success)'} 14%,transparent);color:${v.errorCount ? 'var(--error)' : 'var(--success)'}">${v.formulaCount} công thức · ${v.errorCount} lỗi KaTeX</span>
+      `;
+
+      if (!qs.length) {
+        $('#imp-preview').innerHTML = `
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
+            <div class="font-semibold" style="color:var(--warning)">Chưa nhận diện được cấu trúc câu hỏi (Câu 1. / \\begin{ex}) — Xem trước công thức thô:</div>
+            <div class="text-sm leading-relaxed whitespace-pre-line">${renderMathText(res.cleanedText)}</div>
+          </div>
+        `;
+        return;
+      }
+
+      $('#imp-preview').innerHTML = `
+        ${v.errorCount > 0 ? `
+          <div class="rounded-lg border border-[var(--error)] bg-[var(--card)] p-2.5 text-xs" style="color:var(--error)">
+            <strong>Phát hiện ${v.errorCount} công thức cần xem lại:</strong> ${v.errors.slice(0, 3).map((er) => `<code translate="no">${esc(er.tex)}</code>`).join(', ')}
+          </div>
+        ` : ''}
+        ${qs.map((q, idx) => `
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <strong class="text-[var(--primary)]">Câu ${idx + 1}</strong>
+              <span class="px-1.5 py-0.5 rounded bg-[var(--content)] font-semibold text-[11px]">${typeTag(q.type)}</span>
+              <span class="px-1.5 py-0.5 rounded bg-[var(--content)] text-[11px]">${esc(topicName(q.topic_id))}</span>
+              ${diffTag(q.diff)}
+            </div>
+            <div class="text-sm leading-relaxed">${renderMathText(q.content)}</div>
+            <div class="text-xs text-[var(--muted-foreground)] pt-0.5">
+              ${q.type === 'MCQ'
+                ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1">${q.payload.options.map((o) => `<div class="${o.k === q.payload.correct ? 'font-bold text-[var(--success)]' : ''}"><strong>${o.k}.</strong> ${renderMathText(o.t)} ${o.k === q.payload.correct ? '✓' : ''}</div>`).join('')}</div>`
+                : q.type === 'TRUE_FALSE'
+                  ? `<div class="space-y-0.5">${q.payload.statements.map((s) => `<div><strong>${s.k})</strong> ${renderMathText(s.t)} — <strong style="color:${s.ok ? 'var(--success)' : 'var(--error)'}">${s.ok ? 'Đúng' : 'Sai'}</strong></div>`).join('')}</div>`
+                  : `<div>Đáp án chuẩn: <strong style="color:var(--success)">${esc(q.payload.answer)}</strong></div>`}
+            </div>
+            ${q.explain ? `<div class="rounded bg-[var(--content)] px-2.5 py-1.5 text-[11px]"><strong>Lời giải:</strong> ${renderMathText(q.explain)}</div>` : ''}
+          </div>
+        `).join('')}
+      `;
+    };
+
+    const schedulePreview = () => {
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(refreshImportPreview, 120);
+    };
+
+    const handleUploadedFile = async (file) => {
+      if (!file) return;
+      $('#imp-ole-warn').classList.add('hidden');
+      const name = file.name || 'de_thi';
+      $('#imp-file-status').textContent = `Đang đọc tệp ${name}…`;
+      try {
+        if (/\.docx$/i.test(name)) {
+          const docRes = await extractDocxFile(file);
+          $('#imp-raw').value = docRes.text;
+          if (!$('#imp-exam-title').value.trim()) $('#imp-exam-title').value = name.replace(/\.[^.]+$/, '');
+          $('#imp-file-status').textContent = `Đã đọc ${name} · Giải mã ${docRes.ommlCount} công thức Word OMML sang KaTeX`;
+          if (docRes.hasOleMathType) $('#imp-ole-warn').classList.remove('hidden');
+          toast(`Đã nạp tệp Word "${name}" (${docRes.ommlCount} công thức OMML)!`, 'success');
+        } else {
+          const raw = await file.text();
+          $('#imp-raw').value = raw;
+          if (!$('#imp-exam-title').value.trim()) $('#imp-exam-title').value = name.replace(/\.[^.]+$/, '');
+          $('#imp-file-status').textContent = `Đã nạp tệp ${name} (${raw.length} ký tự)`;
+          toast(`Đã nạp tệp "${name}" và tự động kiểm tra KaTeX!`, 'success');
+        }
+        refreshImportPreview();
+      } catch (err) {
+        $('#imp-file-status').textContent = `Lỗi đọc tệp ${name}`;
+        toast(`Không đọc được tệp: ${err.message || err}`, 'error');
+      }
+    };
+
+    $('#imp-file').addEventListener('change', (e) => handleUploadedFile(e.target.files[0]));
+    const dz = $('#imp-dropzone');
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.style.borderColor = 'var(--primary)'; });
+    dz.addEventListener('dragleave', () => { dz.style.borderColor = ''; });
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault(); dz.style.borderColor = '';
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleUploadedFile(e.dataTransfer.files[0]);
     });
+
+    $('#imp-raw').addEventListener('input', schedulePreview);
+    $('#imp-autosan').addEventListener('change', refreshImportPreview);
+
+    $('#btn-fill-word').addEventListener('click', () => {
+      $('#imp-ole-warn').classList.add('hidden');
+      $('#imp-exam-title').value = 'Đề luyện nhanh Word / MathType (Tự sửa KaTeX)';
+      $('#imp-raw').value = `PHẦN I. TRẮC NGHIỆM NHIỀU LỰA CHỌN
+Câu 1. Cho hàm số y = x³ − 3x² + 2. Giá trị cực tiểu của hàm số đã cho bằng:
+A. 2    B. −2    C. 0    D. 4
+Đáp án: B
+Lời giải: Ta có y' = 3x² − 6x = 0 ⇔ x = 0 hoặc x = 2. Suy ra y_CT = y(2) = −2.
+
+Câu 2. Tập nghiệm của bất phương trình log₂(x − 1) ≤ 3 là:
+A. (1; 9]    B. (−∞; 9]    C. [1; 9]    D. (1; 7]
+Đáp án: A
+Lời giải: Điều kiện x > 1. BPT ⇔ x − 1 ≤ 2³ ⇔ x ≤ 9. Vậy S = (1; 9].
+
+PHẦN II. TRẮC NGHIỆM ĐÚNG / SAI
+Câu 3. Trong không gian Oxyz, cho hai điểm A(1; 0; 2) và B(3; 2; −2). Xét tính đúng sai của các mệnh đề sau:
+a) \\vv{AB} = (2; 2; −4). (Đúng)
+b) Trung điểm I của đoạn thẳng AB có tọa độ (2; 1; 0). (Đúng)
+c) Độ dài đoạn AB bằng √24 = 2√6. (Đúng)
+d) Mặt phẳng trung trực của AB có phương trình x + y − 2z − 5 = 0. (Sai)
+
+PHẦN III. TRẢ LỜI NGẮN
+Câu 4. Tính giá trị tích phân I = \\int_0^2 (3x² + 1) dx.
+Đáp án: 10
+Lời giải: I = [x³ + x]_0^2 = 8 + 2 = 10.`;
+      $('#imp-file-status').textContent = 'Đã nạp mẫu Word / MathType có nhiều ký tự Unicode & lệnh trần';
+      refreshImportPreview();
+    });
+
+    $('#btn-fill-tex').addEventListener('click', () => {
+      $('#imp-ole-warn').classList.add('hidden');
+      $('#imp-exam-title').value = 'Đề LaTeX ex_test chuẩn 12–4–6';
+      $('#imp-raw').value = `\\begin{ex}
+Giải hệ phương trình $\\heva{2x + y = 5 \\\\ x - y = 1}$ ta thu được nghiệm $(x_0; y_0)$. Giá trị $x_0 + 2y_0$ bằng:
+\\choice
+{\\True $4$}
+{$3$}
+{$5$}
+{$2$}
+\\loigiai{Cộng hai phương trình ta được $3x = 6 \\Rightarrow x = 2, y = 1$. Vậy $x_0 + 2y_0 = 4$.}
+\\end{ex}
+
+\\begin{ex}
+Cho hàm số $y = \\dfrac{2x - 1}{x + 1}$. Xét tính đúng sai các khẳng định:
+\\choiceTF
+{\\True Tập xác định của hàm số là $D = \\R \\setminus \\{-1\\}$.}
+{\\True Đồ thị hàm số có tiệm cận ngang $y = 2$.}
+{Hàm số nghịch biến trên từng khoảng xác định.}
+{\\True Đạo hàm $y' = \\dfrac{3}{(x+1)^2} > 0, \\forall x \\ne -1$.}
+\\loigiai{Ta có $y' = \\dfrac{3}{(x+1)^2} > 0$, $\\lim_{x \\to \\pm\\infty} y = 2$.}
+\\end{ex}
+
+\\begin{ex}
+Trong không gian $Oxyz$, cho $\\vv{u} = (1; -2; 2)$. Tính độ dài $|\\vv{u}|$ và giải phương trình $\\hoac{x^2 - 4 = 0 \\\\ x = 3}$ (nhập tổng các nghiệm dương).
+\\shortans{5}
+\\loigiai{Các nghiệm dương là $x = 2$ và $x = 3$, tổng bằng $5$.}
+\\end{ex}`;
+      $('#imp-file-status').textContent = 'Đã nạp mẫu LaTeX ex_test (có \\heva, \\hoac, \\vv, \\R)';
+      refreshImportPreview();
+    });
+
+    $('#btn-clean-box').addEventListener('click', () => {
+      const raw = $('#imp-raw').value;
+      if (!raw.trim()) { toast('Khung nhập đang trống.', 'info'); return; }
+      const san = sanitizeExamText(raw);
+      $('#imp-raw').value = san.text;
+      refreshImportPreview();
+      toast(`Đã chuẩn hóa xong (${san.stats.totalFixed} lỗi ký tự/macro được xử lý)!`, 'success');
+    });
+
+    $('#btn-clear-imp').addEventListener('click', () => {
+      $('#imp-raw').value = '';
+      $('#imp-exam-title').value = '';
+      $('#imp-file').value = '';
+      $('#imp-file-status').textContent = 'hoặc kéo thả tệp vào khung này…';
+      $('#imp-ole-warn').classList.add('hidden');
+      refreshImportPreview();
+    });
+
+    const commitImportedQuestions = (createExamNow) => {
+      refreshImportPreview();
+      const parsed = lastParsedResult.questions;
+      if (!parsed.length) {
+        toast('Không nhận diện được câu hỏi chuẩn. Hãy bấm "Mẫu Word / MathType lỗi ký tự" hoặc "Mẫu LaTeX ex_test" để xem định dạng.', 'error');
+        $('#imp-raw').focus();
+        return;
+      }
+      const savedQs = parsed.map((q) => ({ ...q, status: 'APPROVED', source: 'TEACHER', sourceUrl: '' }));
+      savedQs.slice().reverse().forEach((q) => DB.questions.unshift(q));
+
+      if (createExamNow) {
+        const p1 = savedQs.filter((q) => q.type === 'MCQ');
+        const p2 = savedQs.filter((q) => q.type === 'TRUE_FALSE');
+        const p3 = savedQs.filter((q) => q.type === 'SHORT_ANSWER');
+        const ordered = [...p1, ...p2, ...p3];
+        const title = $('#imp-exam-title').value.trim() || `Đề tải lên (${p1.length}–${p2.length}–${p3.length}) — ${new Date().toLocaleDateString('vi-VN')}`;
+        const ex = {
+          id: 'upx_' + Math.random().toString(36).slice(2, 9),
+          title,
+          mode: 'MOCK_GRAD',
+          tier: '7+',
+          duration: Math.max(15, Math.min(90, ordered.length * 4)),
+          createdBy: UI.user.username,
+          classId: 'cls_12a1',
+          createdAt: new Date().toISOString().slice(0, 10),
+          tierStats: { t1: p1.length, t2: p2.length, t3: p3.length },
+          items: ordered,
+        };
+        DB.exams.unshift(ex);
+        saveDB();
+        toast(`Đã nhập ${savedQs.length} câu và tạo đề "${ex.title}" sẵn sàng dùng ngay!`, 'success');
+        UI.tab = 't-exams';
+        renderTeacherExams();
+        openExamPrintModal(ex);
+      } else {
+        saveDB();
+        toast(`Đã chuẩn hóa KaTeX & nhập thành công ${savedQs.length} câu hỏi vào Ngân hàng!`, 'success');
+        UI.bankSub = 'APPROVED';
+        renderTeacherBank();
+      }
+    };
+
+    $('#btn-run-imp').addEventListener('click', () => commitImportedQuestions(false));
+    $('#btn-run-imp-exam').addEventListener('click', () => commitImportedQuestions(true));
+    bindCmdEnter($('#imp-raw'), () => commitImportedQuestions(false));
+
+    // Copy embed snippet
+    $('#btn-copy-embed').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(embedSnippet);
+        toast('Đã sao chép mã nhúng KaTeX vào bộ nhớ tạm!', 'success');
+      } catch {
+        toast('Hãy chọn và sao chép dòng mã <script> ở khung trên.', 'info');
+      }
+    });
+
+    // ---- Manual authoring with KaTeX quick-insert toolbar ----
+    const renderManualPayloadInputs = () => {
+      const t = $('#mq-type').value;
+      const box = $('#mq-payload-box');
+      if (t === 'MCQ') {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${['A','B','C','D'].map((k, i) => `
+              <div>
+                <label for="mq-opt-${k}" class="block font-semibold mb-0.5">Đáp án ${k}</label>
+                <input id="mq-opt-${k}" required autocomplete="off" placeholder="VD: $${i + 1}$" class="w-full min-h-[36px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-base sm:text-xs" />
+              </div>
+            `).join('')}
+          </div>
+          <div>
+            <label for="mq-cor" class="block font-semibold mb-0.5">Đáp án đúng</label>
+            <select id="mq-cor" class="w-full min-h-[38px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-base sm:text-xs font-semibold">
+              <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>
+            </select>
+          </div>
+        `;
+      } else if (t === 'TRUE_FALSE') {
+        box.innerHTML = `
+          <div class="space-y-1.5">
+            ${['a','b','c','d'].map((k) => `
+              <div class="flex items-center gap-2">
+                <span class="font-bold w-4">${k})</span>
+                <input id="mq-tf-${k}" required autocomplete="off" placeholder="Nhập mệnh đề ${k} (có thể dùng $...$)…" class="flex-1 min-h-[36px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-base sm:text-xs" />
+                <select id="mq-tfok-${k}" class="min-h-[36px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs font-semibold">
+                  <option value="1">Đúng</option><option value="0">Sai</option>
+                </select>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div>
+            <label for="mq-ans" class="block font-semibold mb-1">Đáp án số chuẩn (Trả lời ngắn)</label>
+            <input id="mq-ans" required autocomplete="off" placeholder="VD: 12 hoặc -2.5…" class="w-full min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-xs" />
+          </div>
+        `;
+      }
+    };
+    renderManualPayloadInputs();
+    $('#mq-type').addEventListener('change', renderManualPayloadInputs);
+
+    const updateManualPreview = () => {
+      const v = $('#mq-txt').value.trim();
+      const cleaned = sanitizeExamText(v).text;
+      $('#mq-prev').innerHTML = cleaned ? renderMathText(cleaned) : '<span class="text-xs text-[var(--muted-foreground)]">Xem trước công thức KaTeX tại đây…</span>';
+    };
+    $('#mq-txt').addEventListener('input', updateManualPreview);
+
+    $$('[data-ins]').forEach((btn) => btn.addEventListener('click', () => {
+      const ta = $('#mq-txt');
+      const snippet = btn.dataset.ins;
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      ta.value = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+      ta.focus();
+      ta.setSelectionRange(start + snippet.length, start + snippet.length);
+      updateManualPreview();
+    }));
+
     $('#f-man-q').addEventListener('submit', (e) => {
       e.preventDefault();
       const tid = $('#mq-topic').value;
       const sk = SKILLS.find((s) => s.topic_id === tid)?.id || SKILLS[0].id;
       const t = $('#mq-type').value;
-      const ans = $('#mq-ans').value.trim();
-      const payload = t === 'MCQ'
-        ? { options: [{k:'A',t:ans},{k:'B',t:'Đáp án nhiễu 1'},{k:'C',t:'Đáp án nhiễu 2'},{k:'D',t:'Đáp án nhiễu 3'}], correct: 'A' }
-        : { answer: ans.replace(',','.') };
-      DB.questions.unshift({ id: 'mq_' + Math.random().toString(36).slice(2,8), topic_id: tid, skill_id: sk, type: t, diff: $('#mq-diff').value, content: $('#mq-txt').value.trim(), payload, explain: '', status: 'APPROVED', source: 'TEACHER', sourceUrl: '' });
-      saveDB(); toast('Đã lưu câu hỏi mới vào Ngân hàng!', 'success'); UI.bankSub = 'APPROVED'; renderTeacherBank();
+      const cleanStem = sanitizeExamText($('#mq-txt').value.trim()).text;
+      let payload;
+      if (t === 'MCQ') {
+        payload = {
+          options: ['A','B','C','D'].map((k) => ({ k, t: sanitizeExamText($(`#mq-opt-${k}`).value.trim()).text })),
+          correct: $('#mq-cor').value,
+        };
+      } else if (t === 'TRUE_FALSE') {
+        payload = {
+          statements: ['a','b','c','d'].map((k) => ({ k, t: sanitizeExamText($(`#mq-tf-${k}`).value.trim()).text, ok: $(`#mq-tfok-${k}`).value === '1' })),
+        };
+      } else {
+        payload = { answer: $('#mq-ans').value.trim().replace(',', '.') };
+      }
+      DB.questions.unshift({ id: 'mq_' + Math.random().toString(36).slice(2,8), topic_id: tid, skill_id: sk, type: t, diff: $('#mq-diff').value, content: cleanStem, payload, explain: '', status: 'APPROVED', source: 'TEACHER', sourceUrl: '' });
+      saveDB(); toast('Đã chuẩn hóa KaTeX và lưu câu hỏi mới vào Ngân hàng!', 'success'); UI.bankSub = 'APPROVED'; renderTeacherBank();
     });
   } else {
     body.innerHTML = `
@@ -3359,31 +4203,41 @@ function renderTeacherExams() {
 
   $$('[data-print-ex]').forEach((b) => b.addEventListener('click', () => {
     const ex = DB.exams.find((x) => x.id === b.dataset.printEx);
-    const p1 = ex.items.filter((q) => q.type === 'MCQ');
-    const p2 = ex.items.filter((q) => q.type === 'TRUE_FALSE');
-    const p3 = ex.items.filter((q) => q.type === 'SHORT_ANSWER');
-    openModal(`Xem trước & In A4: ${ex.title}`, `
-      <div class="flex justify-end no-print"><button type="button" onclick="window.print()" class="min-h-[38px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] px-4 py-1.5 text-xs font-semibold cursor-pointer">In / Lưu PDF</button></div>
-      <div class="text-center border-b border-[var(--border)] pb-3">
-        <div class="text-base font-bold uppercase">${esc(ex.title)}</div>
-        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Môn Toán THPT · Thời gian: ${ex.duration}&nbsp;phút · Cấu trúc ${p1.length}–${p2.length}–${p3.length}</div>
-      </div>
-      <div class="space-y-3 text-xs">
+    if (ex) openExamPrintModal(ex);
+  }));
+}
+
+function openExamPrintModal(ex) {
+  const p1 = ex.items.filter((q) => q.type === 'MCQ');
+  const p2 = ex.items.filter((q) => q.type === 'TRUE_FALSE');
+  const p3 = ex.items.filter((q) => q.type === 'SHORT_ANSWER');
+  openModal(`Xem trước & In A4: ${ex.title}`, `
+    <div class="flex justify-end no-print"><button type="button" onclick="window.print()" class="min-h-[38px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] px-4 py-1.5 text-xs font-semibold cursor-pointer">In / Lưu PDF</button></div>
+    <div class="text-center border-b border-[var(--border)] pb-3">
+      <div class="text-base font-bold uppercase">${esc(ex.title)}</div>
+      <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Môn Toán THPT · Thời gian: ${ex.duration}&nbsp;phút · Cấu trúc ${p1.length}–${p2.length}–${p3.length}</div>
+    </div>
+    <div class="space-y-3 text-xs">
+      ${p1.length ? `
         <div class="font-bold text-[var(--primary)]">PHẦN I. TRẮC NGHIỆM NHIỀU LỰA CHỌN (${p1.length}&nbsp;câu)</div>
         ${p1.map((q, i) => `<div><strong>Câu ${i+1}.</strong> ${renderMathText(q.content)}<div class="grid grid-cols-2 gap-1 pl-3 mt-1">${q.payload.options.map((o) => `<div><strong>${o.k}.</strong> ${renderMathText(o.t)}</div>`).join('')}</div></div>`).join('')}
+      ` : ''}
+      ${p2.length ? `
         <div class="font-bold text-[var(--primary)] pt-2">PHẦN II. TRẮC NGHIỆM ĐÚNG / SAI (${p2.length}&nbsp;câu)</div>
         ${p2.map((q, i) => `<div><strong>Câu ${i+1}.</strong> ${renderMathText(q.content)}<div class="pl-3 mt-1 space-y-0.5">${q.payload.statements.map((s) => `<div><strong>${s.k})</strong> ${renderMathText(s.t)}</div>`).join('')}</div></div>`).join('')}
+      ` : ''}
+      ${p3.length ? `
         <div class="font-bold text-[var(--primary)] pt-2">PHẦN III. TRẮC NGHIỆM TRẢ LỜI NGẮN (${p3.length}&nbsp;câu)</div>
         ${p3.map((q, i) => `<div><strong>Câu ${i+1}.</strong> ${renderMathText(q.content)}</div>`).join('')}
-        <div class="border-t border-dashed border-[var(--border)] pt-3">
-          <div class="font-bold" style="color:var(--success)">BẢNG ĐÁP ÁN CHUẨN (GIÁO VIÊN)</div>
-          <div class="tabular-nums"><strong>Phần I:</strong> ${p1.map((q,i)=>`${i+1}.${q.payload.correct}`).join(' · ')}</div>
-          <div class="tabular-nums"><strong>Phần II:</strong> ${p2.map((q,i)=>`Câu ${i+1}: ${q.payload.statements.map(s=>s.ok?'Đ':'S').join('')}`).join(' · ')}</div>
-          <div class="tabular-nums"><strong>Phần III:</strong> ${p3.map((q,i)=>`Câu ${i+1}: ${q.payload.answer}`).join(' · ')}</div>
-        </div>
+      ` : ''}
+      <div class="border-t border-dashed border-[var(--border)] pt-3">
+        <div class="font-bold" style="color:var(--success)">BẢNG ĐÁP ÁN CHUẨN (GIÁO VIÊN)</div>
+        ${p1.length ? `<div class="tabular-nums"><strong>Phần I:</strong> ${p1.map((q,i)=>`${i+1}.${q.payload.correct}`).join(' · ')}</div>` : ''}
+        ${p2.length ? `<div class="tabular-nums"><strong>Phần II:</strong> ${p2.map((q,i)=>`Câu ${i+1}: ${q.payload.statements.map(s=>s.ok?'Đ':'S').join('')}`).join(' · ')}</div>` : ''}
+        ${p3.length ? `<div class="tabular-nums"><strong>Phần III:</strong> ${p3.map((q,i)=>`Câu ${i+1}: ${q.payload.answer}`).join(' · ')}</div>` : ''}
       </div>
-    `);
-  }));
+    </div>
+  `);
 }
 
 /* ==================== 13. LANDING <-> APP NAVIGATION & BOOTSTRAP ==================== */
