@@ -205,6 +205,12 @@
       .no-print { display: none !important; }
       body { background: white !important; color: black !important; }
       .q-anchor { content-visibility: visible; }
+      #landing-screen, #auth-screen, #app-shell, #toast-root { display: none !important; }
+      #modal-root { position: static !important; inset: auto !important; background: white !important; padding: 0 !important; display: block !important; }
+      #modal-panel { max-height: none !important; max-width: none !important; width: 100% !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+      #modal-panel > div:first-child { display: none !important; }
+      #modal-body { overflow: visible !important; padding: 0 !important; }
+      .print-break { break-before: page; page-break-before: always; }
     }
 
     /* ==================== AETHERFIELD EDITORIAL DESIGN SYSTEM (Figma Community) ==================== */
@@ -1267,7 +1273,7 @@
 
   <!-- MODAL -->
   <div id="modal-root" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div id="modal-panel" class="surface-card bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-3xl max-h-[88vh] flex flex-col">
+    <div id="modal-panel" class="surface-card bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col">
       <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border)]">
         <h3 id="modal-title" class="text-base font-bold">Chi tiết</h3>
         <button type="button" id="modal-close" aria-label="Đóng hộp thoại" class="w-9 h-9 rounded-lg border border-[var(--border)] text-xs font-bold hover:bg-[var(--content)] transition-colors cursor-pointer">✕</button>
@@ -2189,11 +2195,145 @@ function saveDB() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch {}
 }
 
-/* ==================== 5. EXAM GENERATOR & SIMILAR VARIANT ENGINE ==================== */
+/* ==================== 5. EXAM GENERATOR, SHUFFLER & SIMILAR VARIANT ENGINE ==================== */
 function shuffle(a) {
   const b = [...a];
   for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
   return b;
+}
+
+const LOCK_OPT_SHUFFLE_RE = /tất cả.*đúng|cả\s+[a-d]\s+và\s+[a-d]|cả\s+(hai|ba|bốn)|không có phương án|các phương án trên/i;
+
+function cloneQuestionItem(q) {
+  return {
+    ...q,
+    payload: JSON.parse(JSON.stringify(q.payload || {})),
+  };
+}
+
+function shuffleExamItems(items, {
+  shuffleQuestions = true,
+  keepDifficultyOrder = true,
+  shuffleMcqOptions = true,
+  shuffleTfStatements = false,
+} = {}) {
+  const shufflePart = (partItems) => {
+    const cloned = partItems.map(cloneQuestionItem);
+    if (!shuffleQuestions) return cloned;
+    if (!keepDifficultyOrder) return shuffle(cloned);
+    const ordered = [];
+    for (const d of ['NB', 'TH', 'VD', 'VDC']) {
+      ordered.push(...shuffle(cloned.filter((q) => q.diff === d)));
+    }
+    const known = new Set(['NB', 'TH', 'VD', 'VDC']);
+    ordered.push(...shuffle(cloned.filter((q) => !known.has(q.diff))));
+    return ordered;
+  };
+
+  const transformQ = (q) => {
+    if (q.type === 'MCQ' && shuffleMcqOptions && Array.isArray(q.payload?.options) && q.payload.options.length >= 2) {
+      const locked = q.payload.options.some((o) => LOCK_OPT_SHUFFLE_RE.test(o.t || ''));
+      if (!locked) {
+        const tagged = q.payload.options.map((o) => ({
+          ...o,
+          __ok: String(o.k).toUpperCase() === String(q.payload.correct || 'A').toUpperCase(),
+        }));
+        let mixed = shuffle(tagged);
+        if (mixed.length === 4 && mixed.every((o, i) => o.k === tagged[i].k)) {
+          mixed = [...mixed.slice(1), mixed[0]];
+        }
+        const keys = ['A', 'B', 'C', 'D'];
+        let newCor = q.payload.correct;
+        q.payload.options = mixed.map((o, i) => {
+          const nk = keys[i] || String.fromCharCode(65 + i);
+          if (o.__ok) newCor = nk;
+          return { k: nk, t: o.t };
+        });
+        q.payload.correct = newCor;
+      }
+    } else if (q.type === 'TRUE_FALSE' && shuffleTfStatements && Array.isArray(q.payload?.statements) && q.payload.statements.length >= 2) {
+      const keys = ['a', 'b', 'c', 'd'];
+      const mixed = shuffle(q.payload.statements);
+      q.payload.statements = mixed.map((st, i) => ({ k: keys[i] || String.fromCharCode(97 + i), t: st.t, ok: !!st.ok }));
+    }
+    return q;
+  };
+
+  const p1 = shufflePart(items.filter((q) => q.type === 'MCQ')).map(transformQ);
+  const p2 = shufflePart(items.filter((q) => q.type === 'TRUE_FALSE')).map(transformQ);
+  const p3 = shufflePart(items.filter((q) => q.type === 'SHORT_ANSWER')).map(transformQ);
+  return [...p1, ...p2, ...p3];
+}
+
+function createShuffledExamVariants(baseExam, {
+  count = 4,
+  startCode = 101,
+  shuffleQuestions = true,
+  keepDifficultyOrder = true,
+  shuffleMcqOptions = true,
+  shuffleTfStatements = false,
+  saveToStore = true,
+  user = UI.user,
+} = {}) {
+  const safeCount = Math.max(1, Math.min(8, Number(count) || 1));
+  const baseCode = Number.isFinite(Number(startCode)) ? Number(startCode) : 101;
+  const cleanBaseTitle = String(baseExam.title || 'Đề Toán 12–4–6').replace(/\s*[—–-]\s*Mã đề\s+\w+$/i, '').trim();
+  const seenSigs = new Set();
+  const variants = [];
+
+  for (let i = 0; i < safeCount; i++) {
+    const code = String(baseCode + i);
+    let chosenItems = null;
+    for (let tries = 0; tries < 8; tries++) {
+      const cand = shuffleExamItems(baseExam.items, { shuffleQuestions, keepDifficultyOrder, shuffleMcqOptions, shuffleTfStatements });
+      const sig = cand.map((q) => `${q.id}:${q.payload?.correct || (q.payload?.statements ? q.payload.statements.map((s) => (s.ok ? '1' : '0')).join('') : '')}`).join('|');
+      chosenItems = cand;
+      if (!seenSigs.has(sig)) { seenSigs.add(sig); break; }
+    }
+    const vExam = {
+      id: 'exv_' + Math.random().toString(36).slice(2, 9),
+      parentExamId: baseExam.parentExamId || baseExam.id,
+      examCode: code,
+      title: `${cleanBaseTitle} — Mã đề ${code}`,
+      mode: baseExam.mode,
+      tier: baseExam.tier,
+      duration: baseExam.duration,
+      topicIds: baseExam.topicIds || [],
+      skillIds: baseExam.skillIds || [],
+      createdBy: user?.username || baseExam.createdBy || 'giaovien',
+      classId: baseExam.classId || 'cls_12a1',
+      createdAt: new Date().toISOString().slice(0, 10),
+      shuffleMeta: { shuffleQuestions, keepDifficultyOrder, shuffleMcqOptions, shuffleTfStatements },
+      items: chosenItems,
+    };
+    variants.push(vExam);
+  }
+
+  if (saveToStore) {
+    variants.slice().reverse().forEach((v) => DB.exams.unshift(v));
+    saveDB();
+  }
+  return variants;
+}
+
+function exportExamAnswersCsv(examList, filename = 'bang_dap_an_ma_de.csv') {
+  const list = Array.isArray(examList) ? examList : [examList];
+  const rows = [['Ma de', 'Ten de', 'Phan', 'Cau', 'Dap an chuan', 'Chuyen de', 'Muc do']];
+  for (const ex of list) {
+    const code = ex.examCode || 'GOC';
+    const p1 = ex.items.filter((q) => q.type === 'MCQ');
+    const p2 = ex.items.filter((q) => q.type === 'TRUE_FALSE');
+    const p3 = ex.items.filter((q) => q.type === 'SHORT_ANSWER');
+    p1.forEach((q, i) => rows.push([code, ex.title, 'Phan I (MCQ)', i + 1, q.payload.correct, topicName(q.topic_id), q.diff]));
+    p2.forEach((q, i) => rows.push([code, ex.title, 'Phan II (Dung/Sai)', i + 1, q.payload.statements.map((s) => `${s.k}:${s.ok ? 'D' : 'S'}`).join(' '), topicName(q.topic_id), q.diff]));
+    p3.forEach((q, i) => rows.push([code, ex.title, 'Phan III (TL Ngan)', i + 1, q.payload.answer, topicName(q.topic_id), q.diff]));
+  }
+  const csv = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
 }
 
 function pickByMatrix(pool, type, mat, used) {
@@ -2211,41 +2351,101 @@ function pickByMatrix(pool, type, mat, used) {
     rem.forEach((q) => { used.add(q.id); picked.push(q); });
   }
   const rank = { NB: 1, TH: 2, VD: 3, VDC: 4 };
-  return picked.sort((a, b) => (rank[a.diff] || 9) - (rank[b.diff] || 9));
+  return picked.sort((a, b) => (rank[a.diff] || 9) - (rank[b.diff] || 9)).map(cloneQuestionItem);
 }
 
-function generateExam({ mode, tier = '7+', topicIds = [], compact = false, title = '', classId = null, user }) {
+function generateExam({
+  mode = 'MOCK_GRAD',
+  tier = '7+',
+  topicIds = [],
+  skillIds = [],
+  questionIds = [],
+  strictTopicOnly = true,
+  compact = false,
+  duration = null,
+  title = '',
+  classId = null,
+  shuffleConfig = null,
+  examCode = null,
+  saveToStore = true,
+  user,
+}) {
   const approved = DB.questions.filter((q) => q.status === 'APPROVED');
-  let pool = approved;
-  if (mode === 'TOPIC_PRACTICE' && topicIds.length > 0) {
-    const set = new Set(topicIds);
-    const filtered = approved.filter((q) => set.has(q.topic_id));
-    if (filtered.length >= 4) pool = filtered;
+  let p1 = [], p2 = [], p3 = [];
+
+  if (mode === 'CUSTOM_PICK' && Array.isArray(questionIds) && questionIds.length > 0) {
+    const byId = new Map(approved.map((q) => [q.id, q]));
+    const picked = questionIds.map((id) => byId.get(id)).filter(Boolean).map(cloneQuestionItem);
+    const rank = { NB: 1, TH: 2, VD: 3, VDC: 4 };
+    p1 = picked.filter((q) => q.type === 'MCQ').sort((a, b) => (rank[a.diff] || 9) - (rank[b.diff] || 9));
+    p2 = picked.filter((q) => q.type === 'TRUE_FALSE').sort((a, b) => (rank[a.diff] || 9) - (rank[b.diff] || 9));
+    p3 = picked.filter((q) => q.type === 'SHORT_ANSWER').sort((a, b) => (rank[a.diff] || 9) - (rank[b.diff] || 9));
+  } else {
+    let pool = approved;
+    if (mode === 'TOPIC_PRACTICE' && (topicIds.length > 0 || skillIds.length > 0)) {
+      const tSet = new Set(topicIds);
+      const sSet = new Set(skillIds);
+      const filtered = approved.filter((q) => (sSet.size > 0 ? sSet.has(q.skill_id) : tSet.has(q.topic_id)));
+      if (filtered.length > 0 && (strictTopicOnly || filtered.length >= 6)) {
+        pool = filtered;
+      }
+    }
+    const m = TIER_MATRICES[tier] || TIER_MATRICES['7+'];
+    const sc = (obj) => {
+      if (!compact) return obj;
+      const out = {};
+      const exp = Object.values(obj).reduce((a, b) => a + b, 0) / 2;
+      let sum = 0;
+      for (const [k, v] of Object.entries(obj)) { out[k] = Math.floor(v / 2); sum += out[k]; }
+      let r = Math.round(exp - sum);
+      for (const k of ['TH', 'NB', 'VD', 'VDC']) { if (r > 0 && obj[k] > 0) { out[k]++; r--; } }
+      return out;
+    };
+    const used = new Set();
+    p1 = pickByMatrix(pool, 'MCQ', sc(m.p1), used);
+    p2 = pickByMatrix(pool, 'TRUE_FALSE', sc(m.p2), used);
+    p3 = pickByMatrix(pool, 'SHORT_ANSWER', sc(m.p3), used);
   }
-  const m = TIER_MATRICES[tier] || TIER_MATRICES['7+'];
-  const sc = (obj) => {
-    if (!compact) return obj;
-    const out = {};
-    const exp = Object.values(obj).reduce((a, b) => a + b, 0) / 2;
-    let sum = 0;
-    for (const [k, v] of Object.entries(obj)) { out[k] = Math.floor(v / 2); sum += out[k]; }
-    let r = Math.round(exp - sum);
-    for (const k of ['TH', 'NB', 'VD', 'VDC']) { if (r > 0 && obj[k] > 0) { out[k]++; r--; } }
-    return out;
-  };
-  const used = new Set();
-  const p1 = pickByMatrix(pool, 'MCQ', sc(m.p1), used);
-  const p2 = pickByMatrix(pool, 'TRUE_FALSE', sc(m.p2), used);
-  const p3 = pickByMatrix(pool, 'SHORT_ANSWER', sc(m.p3), used);
+
+  let items = [...p1, ...p2, ...p3];
+  if (shuffleConfig && (shuffleConfig.shuffleQuestions || shuffleConfig.shuffleMcqOptions || shuffleConfig.shuffleTfStatements)) {
+    items = shuffleExamItems(items, shuffleConfig);
+  }
+
+  const finalP1 = items.filter((q) => q.type === 'MCQ').length;
+  const finalP2 = items.filter((q) => q.type === 'TRUE_FALSE').length;
+  const finalP3 = items.filter((q) => q.type === 'SHORT_ANSWER').length;
+  const topicSummary = topicIds.length === 1 ? topicName(topicIds[0]) : topicIds.length > 1 ? `${topicIds.length} chuyên đề` : '';
+  const defaultTitle = mode === 'CUSTOM_PICK'
+    ? `Đề chọn lọc theo chủ đề (${finalP1}–${finalP2}–${finalP3})`
+    : mode === 'TOPIC_PRACTICE'
+      ? `Đề Chuyên đề ${topicSummary ? `· ${topicSummary} ` : ''}(${tier} · ${finalP1}–${finalP2}–${finalP3})`
+      : `Đề thi thử TN THPT Toán — Mức ${tier}`;
+  const finalDuration = Number(duration) > 0
+    ? Number(duration)
+    : mode === 'CUSTOM_PICK'
+      ? Math.max(15, Math.min(90, items.length * 4))
+      : (compact ? 45 : 90);
+
   const exam = {
     id: 'ex_' + Math.random().toString(36).slice(2, 9),
-    title: title || (mode === 'TOPIC_PRACTICE' ? `Đề Chuyên đề (${tier} · ${compact ? '6-2-3' : '12-4-6'})` : `Đề thi thử TN THPT Toán — Mức ${tier}`),
-    mode, tier, duration: compact ? 45 : 90,
-    createdBy: user.username, classId, createdAt: new Date().toISOString().slice(0, 10),
-    items: [...p1, ...p2, ...p3],
+    examCode: examCode ? String(examCode) : null,
+    title: title ? (examCode ? `${title} — Mã đề ${examCode}` : title) : (examCode ? `${defaultTitle} — Mã đề ${examCode}` : defaultTitle),
+    mode,
+    tier: mode === 'CUSTOM_PICK' ? 'CUSTOM' : tier,
+    duration: finalDuration,
+    topicIds: [...topicIds],
+    skillIds: [...skillIds],
+    createdBy: user.username,
+    classId,
+    createdAt: new Date().toISOString().slice(0, 10),
+    shuffleMeta: shuffleConfig || null,
+    items,
   };
-  DB.exams.unshift(exam);
-  saveDB();
+  if (saveToStore) {
+    DB.exams.unshift(exam);
+    saveDB();
+  }
   return exam;
 }
 
@@ -2563,6 +2763,30 @@ const UI = {
   tab: '',
   bankSub: 'APPROVED',
   bankFilter: { topic: '', type: '', diff: '', q: '' },
+  examBuilder: {
+    mode: 'MOCK_GRAD',
+    title: '',
+    tier: '7+',
+    compact: 'false',
+    duration: 45,
+    selectedTopics: ['t12_hamso', 't12_oxyz_vecto', 't12_tichphan', 't12_oxyz_pt'],
+    selectedSkills: [],
+    strictTopicOnly: true,
+    pickedIds: [],
+    pickFilter: { grade: '', topic: '', skill: '', type: '', diff: '', q: '' },
+    variantMode: '0',
+    startCode: 101,
+    shuffleQ: true,
+    keepDiff: true,
+    shuffleOpt: true,
+    shuffleTf: false,
+  },
+  stuPractice: {
+    gradeFilter: '',
+    selectedTopics: ['t12_hamso', 't12_oxyz_vecto', 't12_tichphan', 't12_oxyz_pt'],
+    selectedSkills: [],
+    shuffleOnStart: true,
+  },
   examRun: null,
   timer: null,
   lastFocus: null,
@@ -2697,7 +2921,7 @@ function renderNav() {
     { id: 't-overview', label: 'Theo dõi lớp & HS' },
     { id: 't-accounts', label: 'Cấp tài khoản HS' },
     { id: 't-bank', label: 'Ngân hàng & Web', badge: pendingCnt },
-    { id: 't-exams', label: 'Tạo & In đề 12–4–6' },
+    { id: 't-exams', label: 'Tạo & Đảo đề 12–4–6' },
   ] : [
     { id: 's-overview', label: 'Tiến độ & Sổ lỗi sai' },
     { id: 's-practice', label: 'Tạo đề 5+/7+/9+' },
@@ -2850,12 +3074,31 @@ function launchRemedial() {
 
 function renderStudentPractice() {
   const activeCnt = DB.weaknesses.filter((w) => w.studentId === UI.user.id && w.status === 'ACTIVE').length;
-  $('#page-title').textContent = 'Tạo đề & Luyện thi Toán 12–4–6';
-  $('#page-subtitle').textContent = 'Chọn đề thi thử 5+/7+/9+, đề luyện theo 1 hoặc nhiều chuyên đề, hoặc đề câu tương tự khắc phục lỗi sai.';
+  const approved = DB.questions.filter((q) => q.status === 'APPROVED');
+  const sp = UI.stuPractice;
+  const topicCounts = new Map();
+  const skillCounts = new Map();
+  for (const q of approved) {
+    topicCounts.set(q.topic_id, (topicCounts.get(q.topic_id) || 0) + 1);
+    skillCounts.set(q.skill_id, (skillCounts.get(q.skill_id) || 0) + 1);
+  }
+  const visibleTopics = sp.gradeFilter ? TOPICS.filter((t) => String(t.grade) === sp.gradeFilter) : TOPICS;
+  const availSkills = SKILLS.filter((sk) => sp.selectedTopics.includes(sk.topic_id));
+  const matchedCnt = approved.filter((q) =>
+    sp.selectedSkills.length ? sp.selectedSkills.includes(q.skill_id) : sp.selectedTopics.includes(q.topic_id)
+  ).length;
+
+  setPageHeader('Tạo đề & Luyện thi Toán 12–4–6', 'Chọn đề thi thử 5+/7+/9+, lọc theo chuyên đề & chủ đề con, tùy chọn đảo câu/đáp án, hoặc luyện câu tương tự cho lỗi sai.');
 
   $('#page-content').innerHTML = `
     <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
-      <h2 class="text-sm font-bold">1. Đề thi thử Tốt nghiệp THPT (12 MCQ · 4 Đúng/Sai · 6 Trả lời ngắn · 90 phút)</h2>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-bold">1. Đề thi thử Tốt nghiệp THPT (12 MCQ · 4 Đúng/Sai · 6 Trả lời ngắn · 90 phút)</h2>
+        <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer select-none px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <input type="checkbox" id="stu-shuffle-opt" ${sp.shuffleOnStart ? 'checked' : ''} class="accent-[var(--primary)]" />
+          <span>Tự động đảo câu &amp; đáp án A/B/C/D</span>
+        </label>
+      </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         ${['5+','7+','9+'].map((tier) => {
           const m = TIER_MATRICES[tier];
@@ -2870,7 +3113,7 @@ function renderStudentPractice() {
                   <div>• Phần III (6): ${m.p3.NB} NB, ${m.p3.TH} TH${m.p3.VD ? `, ${m.p3.VD} VD` : ''}${m.p3.VDC ? `, ${m.p3.VDC} VDC` : ''}</div>
                 </div>
               </div>
-              <button type="button" data-mock="${tier}" class="w-full rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] py-2 text-xs font-semibold hover:opacity-90 cursor-pointer">Bắt đầu đề mức ${tier}</button>
+              <button type="button" data-mock="${tier}" class="w-full min-h-[38px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] py-2 text-xs font-semibold hover:opacity-90 cursor-pointer">Bắt đầu đề mức ${tier}</button>
             </div>
           `;
         }).join('')}
@@ -2879,15 +3122,44 @@ function renderStudentPractice() {
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
-        <h2 class="text-sm font-bold">2. Đề luyện theo 1 hoặc nhiều Chuyên đề</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-52 overflow-y-auto pr-1" id="stu-topic-list">
-          ${TOPICS.map((t, i) => `
-            <label class="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs cursor-pointer">
-              <input type="checkbox" value="${t.id}" ${i < 4 ? 'checked' : ''} class="accent-[var(--primary)]" />
-              <span><strong>Lớp ${t.grade}:</strong> ${esc(t.short)}</span>
-            </label>
-          `).join('')}
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">2. Đề luyện theo Chủ đề / Chuyên đề</h2>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--content)] tabular-nums">Khớp ${matchedCnt} câu trong kho</span>
         </div>
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          ${[['','Tất cả'],['12','Lớp 12'],['11','Lớp 11'],['10','Lớp 10']].map(([g, l]) => `
+            <button type="button" data-stu-grade="${g}" class="px-2.5 py-1 rounded-md border text-[11px] font-semibold cursor-pointer ${sp.gradeFilter === g ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'border-[var(--border)] bg-[var(--background)]'}">${l}</button>
+          `).join('')}
+          <button type="button" id="stu-tp-all" class="ml-auto px-2 py-1 text-[11px] font-semibold text-[var(--primary)] hover:underline cursor-pointer">Chọn hết</button>
+          <button type="button" id="stu-tp-none" class="px-2 py-1 text-[11px] text-[var(--muted-foreground)] hover:underline cursor-pointer">Bỏ chọn</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pr-1" id="stu-topic-list">
+          ${visibleTopics.map((t) => {
+            const cnt = topicCounts.get(t.id) || 0;
+            const checked = sp.selectedTopics.includes(t.id);
+            return `
+              <label class="flex items-center justify-between gap-2 rounded-lg border ${checked ? 'border-[var(--primary)] bg-[var(--content)]' : 'border-[var(--border)] bg-[var(--background)]'} px-2.5 py-1.5 text-xs cursor-pointer">
+                <span class="flex items-center gap-2 min-w-0">
+                  <input type="checkbox" class="stu-tp-chk accent-[var(--primary)]" value="${t.id}" ${checked ? 'checked' : ''} />
+                  <span class="truncate"><strong>L${t.grade}:</strong> ${esc(t.short)}</span>
+                </span>
+                <span class="shrink-0 text-[11px] text-[var(--muted-foreground)] tabular-nums">${cnt}</span>
+              </label>
+            `;
+          }).join('')}
+        </div>
+        ${availSkills.length ? `
+          <div class="space-y-1.5 pt-1 border-t border-[var(--border)]">
+            <div class="text-[11px] font-semibold text-[var(--muted-foreground)]">Lọc sâu theo Dạng toán / Chủ đề con (tùy chọn — bỏ trống để lấy tất cả):</div>
+            <div class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+              ${availSkills.map((sk) => {
+                const on = sp.selectedSkills.includes(sk.id);
+                const cnt = skillCounts.get(sk.id) || 0;
+                return `<button type="button" data-stu-skill="${sk.id}" class="px-2 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]'}">${esc(sk.name)} (${cnt})</button>`;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
         <div class="grid grid-cols-2 gap-2">
           <select id="stu-tp-tier" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs font-semibold">
             <option value="5+" ${UI.landingLevel === '5+' ? 'selected' : ''}>Mức 5+</option><option value="7+" ${UI.landingLevel === '7+' ? 'selected' : ''}>Mức 7+</option><option value="9+" ${UI.landingLevel === '9+' ? 'selected' : ''}>Mức 9+</option>
@@ -2896,12 +3168,12 @@ function renderStudentPractice() {
             <option value="true" selected>Rút gọn 6–2–3 (45p)</option><option value="false">Chuẩn 12–4–6 (90p)</option>
           </select>
         </div>
-        <button type="button" id="btn-gen-topic" class="w-full rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] py-2 text-xs font-semibold cursor-pointer">Sinh đề luyện Chuyên đề</button>
+        <button type="button" id="btn-gen-topic" class="w-full min-h-[38px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] py-2 text-xs font-semibold cursor-pointer">Sinh đề luyện Chuyên đề</button>
       </div>
 
       <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 flex flex-col justify-between gap-3">
         <div class="space-y-2">
-          <h2 class="text-sm font-bold">3. Sinh đề luyện lỗi sai (Câu tương tự cùng chuyên đề & mức độ)</h2>
+          <h2 class="text-sm font-bold">3. Sinh đề luyện lỗi sai (Câu tương tự cùng chuyên đề &amp; mức độ)</h2>
           <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
             Hệ thống chọn <strong>câu hỏi khác</strong> có cùng Chuyên đề + Dạng toán + Mức độ với câu bạn vừa sai. Nếu kho hết câu chưa làm, hệ thống tự tạo <strong>biến thể tham số toán học mới</strong> có đáp án tính toán chính xác.
           </p>
@@ -2909,25 +3181,26 @@ function renderStudentPractice() {
             Hiện có <strong style="color:var(--error)">${activeCnt} dạng toán yếu</strong> đang chờ khắc phục.
           </div>
         </div>
-        <button type="button" id="btn-gen-rem2" ${activeCnt === 0 ? 'disabled' : ''} class="w-full rounded-lg bg-[var(--warning)] text-[var(--primary-foreground)] py-2.5 text-xs font-semibold disabled:opacity-40 cursor-pointer">
+        <button type="button" id="btn-gen-rem2" ${activeCnt === 0 ? 'disabled' : ''} class="w-full min-h-[40px] rounded-lg bg-[var(--warning)] text-[var(--primary-foreground)] py-2.5 text-xs font-semibold disabled:opacity-40 cursor-pointer">
           ${activeCnt ? `Sinh đề câu tương tự (${Math.min(10, activeCnt)} câu)` : 'Không còn lỗi sai cần luyện'}
         </button>
       </div>
     </div>
 
     <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
-      <h2 class="text-sm font-bold">Đề Giáo viên giao & Đề đã tạo</h2>
+      <h2 class="text-sm font-bold">Đề Giáo viên giao &amp; Các mã đề đã tạo</h2>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
-          <thead><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]"><th class="py-2 pr-3">Tên đề</th><th class="py-2 pr-3">Mức</th><th class="py-2 pr-3">Số câu</th><th class="py-2 pr-3">Thời gian</th><th class="py-2"></th></tr></thead>
+          <thead><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]"><th class="py-2 pr-3">Tên đề</th><th class="py-2 pr-3">Mã đề</th><th class="py-2 pr-3">Mức</th><th class="py-2 pr-3">Số câu</th><th class="py-2 pr-3">Thời gian</th><th class="py-2"></th></tr></thead>
           <tbody>
             ${DB.exams.map((ex) => `
               <tr class="border-b border-[var(--border)]">
                 <td class="py-2.5 pr-3 font-semibold">${esc(ex.title)}</td>
+                <td class="py-2.5 pr-3">${ex.examCode ? `<span class="px-2 py-0.5 rounded bg-[var(--content)] font-bold tabular-nums">${esc(ex.examCode)}</span>` : '<span class="text-[var(--muted-foreground)]">Gốc</span>'}</td>
                 <td class="py-2.5 pr-3">${esc(ex.tier)}</td>
-                <td class="py-2.5 pr-3">${ex.items.length} câu</td>
-                <td class="py-2.5 pr-3">${ex.duration} phút</td>
-                <td class="py-2.5 text-right"><button type="button" data-open-ex="${ex.id}" class="rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] px-3 py-1.5 text-xs font-semibold cursor-pointer">Làm bài</button></td>
+                <td class="py-2.5 pr-3 tabular-nums">${ex.items.length} câu</td>
+                <td class="py-2.5 pr-3 tabular-nums">${ex.duration} phút</td>
+                <td class="py-2.5 text-right"><button type="button" data-open-ex="${ex.id}" class="min-h-[34px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] px-3 py-1.5 text-xs font-semibold cursor-pointer">Làm bài</button></td>
               </tr>
             `).join('')}
           </tbody>
@@ -2936,14 +3209,56 @@ function renderStudentPractice() {
     </div>
   `;
 
+  $('#stu-shuffle-opt').addEventListener('change', (e) => { sp.shuffleOnStart = e.target.checked; });
+  $$('[data-stu-grade]').forEach((b) => b.addEventListener('click', () => { sp.gradeFilter = b.dataset.stuGrade; renderStudentPractice(); }));
+  $('#stu-tp-all').addEventListener('click', () => {
+    const ids = visibleTopics.map((t) => t.id);
+    sp.selectedTopics = Array.from(new Set([...sp.selectedTopics, ...ids]));
+    renderStudentPractice();
+  });
+  $('#stu-tp-none').addEventListener('click', () => {
+    const rm = new Set(visibleTopics.map((t) => t.id));
+    sp.selectedTopics = sp.selectedTopics.filter((id) => !rm.has(id));
+    sp.selectedSkills = sp.selectedSkills.filter((sid) => {
+      const sk = SKILLS.find((x) => x.id === sid);
+      return sk && sp.selectedTopics.includes(sk.topic_id);
+    });
+    renderStudentPractice();
+  });
+  $$('.stu-tp-chk').forEach((chk) => chk.addEventListener('change', () => {
+    if (chk.checked) { if (!sp.selectedTopics.includes(chk.value)) sp.selectedTopics.push(chk.value); }
+    else {
+      sp.selectedTopics = sp.selectedTopics.filter((id) => id !== chk.value);
+      sp.selectedSkills = sp.selectedSkills.filter((sid) => SKILLS.find((x) => x.id === sid)?.topic_id !== chk.value);
+    }
+    renderStudentPractice();
+  }));
+  $$('[data-stu-skill]').forEach((btn) => btn.addEventListener('click', () => {
+    const sid = btn.dataset.stuSkill;
+    if (sp.selectedSkills.includes(sid)) sp.selectedSkills = sp.selectedSkills.filter((x) => x !== sid);
+    else sp.selectedSkills.push(sid);
+    renderStudentPractice();
+  }));
+
+  const getStuShuffle = () => (sp.shuffleOnStart ? { shuffleQuestions: true, keepDifficultyOrder: true, shuffleMcqOptions: true, shuffleTfStatements: false } : null);
+
   $$('[data-mock]').forEach((b) => b.addEventListener('click', () => {
-    const ex = generateExam({ mode: 'MOCK_GRAD', tier: b.dataset.mock, compact: false, user: UI.user });
+    const ex = generateExam({ mode: 'MOCK_GRAD', tier: b.dataset.mock, compact: false, shuffleConfig: getStuShuffle(), user: UI.user });
     startExamRoom(ex.id);
   }));
   $('#btn-gen-topic').addEventListener('click', () => {
-    const tids = $$('#stu-topic-list input:checked').map((x) => x.value);
-    if (!tids.length) { toast('Vui lòng chọn ít nhất 1 chuyên đề!', 'error'); return; }
-    const ex = generateExam({ mode: 'TOPIC_PRACTICE', tier: $('#stu-tp-tier').value, topicIds: tids, compact: $('#stu-tp-compact').value === 'true', user: UI.user });
+    if (!sp.selectedTopics.length && !sp.selectedSkills.length) { toast('Vui lòng chọn ít nhất 1 chuyên đề!', 'error'); return; }
+    const ex = generateExam({
+      mode: 'TOPIC_PRACTICE',
+      tier: $('#stu-tp-tier').value,
+      topicIds: sp.selectedTopics,
+      skillIds: sp.selectedSkills,
+      strictTopicOnly: true,
+      compact: $('#stu-tp-compact').value === 'true',
+      shuffleConfig: getStuShuffle(),
+      user: UI.user,
+    });
+    if (!ex.items.length) { toast('Chuyên đề bạn chọn hiện chưa có câu hỏi trong kho.', 'error'); return; }
     startExamRoom(ex.id);
   });
   if ($('#btn-gen-rem2')) $('#btn-gen-rem2').addEventListener('click', launchRemedial);
@@ -4122,102 +4437,665 @@ Trong không gian $Oxyz$, cho $\\vv{u} = (1; -2; 2)$. Tính độ dài $|\\vv{u}
 }
 
 function renderTeacherExams() {
-  setPageHeader('Tạo, Giao đề cho Lớp & In đề A4', 'Sinh đề chuẩn 12–4–6 ở mức 5+, 7+, 9+ hoặc đề theo chuyên đề, giao lớp và in kèm đáp án.');
+  const eb = UI.examBuilder;
+  const approved = DB.questions.filter((q) => q.status === 'APPROVED');
+
+  // Precompute live counts per topic and per skill
+  const topicStats = new Map();
+  const skillStats = new Map();
+  for (const t of TOPICS) topicStats.set(t.id, { total: 0, p1: 0, p2: 0, p3: 0 });
+  for (const s of SKILLS) skillStats.set(s.id, { total: 0, p1: 0, p2: 0, p3: 0 });
+  for (const q of approved) {
+    const ts = topicStats.get(q.topic_id);
+    if (ts) {
+      ts.total++;
+      if (q.type === 'MCQ') ts.p1++;
+      else if (q.type === 'TRUE_FALSE') ts.p2++;
+      else ts.p3++;
+    }
+    const ss = skillStats.get(q.skill_id);
+    if (ss) {
+      ss.total++;
+      if (q.type === 'MCQ') ss.p1++;
+      else if (q.type === 'TRUE_FALSE') ss.p2++;
+      else ss.p3++;
+    }
+  }
+
+  // Group sibling shuffled variants by parentExamId so teachers can print a whole batch together
+  const batchGroups = new Map();
+  for (const ex of DB.exams) {
+    if (ex.parentExamId && ex.examCode) {
+      if (!batchGroups.has(ex.parentExamId)) batchGroups.set(ex.parentExamId, []);
+      batchGroups.get(ex.parentExamId).push(ex);
+    }
+  }
+
+  setPageHeader(
+    'Tạo đề theo Chủ đề, Đảo mã đề & In A4',
+    'Chọn câu hỏi tự động hoặc thủ công theo Chuyên đề/Dạng toán, đảo câu hỏi & phương án thành nhiều mã đề (101–108), in gộp A4 kèm bảng đáp án.'
+  );
+
+  // Compute Topic Practice matched pool stats
+  const tpPool = approved.filter((q) =>
+    eb.selectedSkills.length ? eb.selectedSkills.includes(q.skill_id) : eb.selectedTopics.includes(q.topic_id)
+  );
+  const tpP1 = tpPool.filter((q) => q.type === 'MCQ').length;
+  const tpP2 = tpPool.filter((q) => q.type === 'TRUE_FALSE').length;
+  const tpP3 = tpPool.filter((q) => q.type === 'SHORT_ANSWER').length;
+  const availSkillsForSelectedTopics = SKILLS.filter((sk) => eb.selectedTopics.includes(sk.topic_id));
+
+  // Compute Custom Pick basket stats
+  const pickedSet = new Set(eb.pickedIds.filter((id) => approved.some((q) => q.id === id)));
+  eb.pickedIds = Array.from(pickedSet);
+  const pickedObjs = eb.pickedIds.map((id) => approved.find((q) => q.id === id)).filter(Boolean);
+  const pkP1 = pickedObjs.filter((q) => q.type === 'MCQ').length;
+  const pkP2 = pickedObjs.filter((q) => q.type === 'TRUE_FALSE').length;
+  const pkP3 = pickedObjs.filter((q) => q.type === 'SHORT_ANSWER').length;
+  const pkTopicBreakdown = new Map();
+  for (const q of pickedObjs) pkTopicBreakdown.set(q.topic_id, (pkTopicBreakdown.get(q.topic_id) || 0) + 1);
+
+  const pf = eb.pickFilter;
+  const filterTopicsForPick = pf.grade ? TOPICS.filter((t) => String(t.grade) === pf.grade) : TOPICS;
+  const filterSkillsForPick = pf.topic
+    ? SKILLS.filter((s) => s.topic_id === pf.topic)
+    : pf.grade
+      ? SKILLS.filter((s) => filterTopicsForPick.some((t) => t.id === s.topic_id))
+      : SKILLS;
+  const getFilteredPickPool = () => approved.filter((q) => {
+    if (pf.grade) {
+      const tp = TOPICS.find((t) => t.id === q.topic_id);
+      if (!tp || String(tp.grade) !== pf.grade) return false;
+    }
+    if (pf.topic && q.topic_id !== pf.topic) return false;
+    if (pf.skill && q.skill_id !== pf.skill) return false;
+    if (pf.type && q.type !== pf.type) return false;
+    if (pf.diff && q.diff !== pf.diff) return false;
+    if (pf.q) {
+      const kw = pf.q.toLowerCase();
+      const hay = `${q.content} ${topicName(q.topic_id)} ${skillName(q.skill_id)}`.toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+  const filteredPickList = eb.mode === 'CUSTOM_PICK' ? getFilteredPickPool() : [];
+
+  const isMultiOrShuffle = eb.variantMode !== '0';
+  const variantNum = eb.variantMode === '0' ? 1 : Number(eb.variantMode);
+  const submitLabel = variantNum > 1
+    ? `Sinh ${variantNum} mã đề đảo (${eb.startCode}–${Number(eb.startCode) + variantNum - 1}) & Mở bản in A4`
+    : eb.variantMode === '1'
+      ? `Sinh đề đảo (Mã ${eb.startCode}) & Giao cho lớp`
+      : 'Sinh đề & Giao cho lớp';
+
   $('#page-content').innerHTML = `
-    <div class="surface-card rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
-      <h2 class="text-sm font-bold mb-3">Tạo đề mới &amp; Giao cho Lớp 12A1</h2>
-      <form id="f-t-exam" class="space-y-3 text-xs">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
+    <div class="surface-card rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-bold">Tạo đề mới, Chọn theo Chủ đề &amp; Đảo mã đề</h2>
+        <div role="tablist" aria-label="Chế độ tạo đề" class="flex flex-wrap gap-1.5">
+          ${[
+            ['MOCK_GRAD', '1. Đề thi thử 12–4–6'],
+            ['TOPIC_PRACTICE', '2. Tự động theo Chuyên đề'],
+            ['CUSTOM_PICK', `3. Chọn từng câu theo Chủ đề (${eb.pickedIds.length})`],
+          ].map(([mKey, mLbl]) => `
+            <button type="button" role="tab" aria-selected="${eb.mode === mKey}" data-eb-mode="${mKey}" class="min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${eb.mode === mKey ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]'}">${mLbl}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <form id="f-t-exam" class="space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
             <label for="te-name" class="block font-semibold mb-1">Tên đề thi</label>
-            <input id="te-name" autocomplete="off" placeholder="VD: Đề thi thử TN THPT Số 02 — Mức 9+…" class="w-full min-h-[42px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-xs" />
+            <input id="te-name" autocomplete="off" value="${esc(eb.title)}" placeholder="VD: Kiểm tra Chuyên đề Hàm số &amp; Tích phân — Lớp 12A1…" class="w-full min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-xs" />
           </div>
-          <div>
-            <label for="te-mode" class="block font-semibold mb-1">Loại đề</label>
-            <select id="te-mode" class="w-full min-h-[42px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-xs font-semibold">
-              <option value="MOCK_GRAD">Đề thi thử Tốt nghiệp THPT (Tổng hợp)</option>
-              <option value="TOPIC_PRACTICE">Đề luyện theo Chuyên đề chọn lọc</option>
-            </select>
+          ${eb.mode === 'CUSTOM_PICK' ? `
+            <div>
+              <label for="te-dur" class="block font-semibold mb-1">Thời lượng làm bài (phút)</label>
+              <input id="te-dur" type="number" min="10" max="180" step="5" value="${eb.duration}" class="w-full min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-xs font-semibold tabular-nums" />
+            </div>
+          ` : `
+            <div>
+              <label for="te-tier" class="block font-semibold mb-1">Mức độ mục tiêu</label>
+              <select id="te-tier" class="w-full min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-xs font-semibold">
+                <option value="5+" ${eb.tier === '5+' ? 'selected' : ''}>Mức 5+ (Nền tảng)</option>
+                <option value="7+" ${eb.tier === '7+' ? 'selected' : ''}>Mức 7+ (Khá giỏi)</option>
+                <option value="9+" ${eb.tier === '9+' ? 'selected' : ''}>Mức 9+ (Phân hóa cao)</option>
+              </select>
+            </div>
+          `}
+        </div>
+
+        ${eb.mode !== 'CUSTOM_PICK' ? `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="te-comp" class="block font-semibold mb-1">Cấu trúc &amp; Thời lượng</label>
+              <select id="te-comp" class="w-full min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-xs font-semibold">
+                <option value="false" ${eb.compact === 'false' ? 'selected' : ''}>Chuẩn 12–4–6 (90 phút)</option>
+                <option value="true" ${eb.compact === 'true' ? 'selected' : ''}>Rút gọn 6–2–3 (45 phút)</option>
+              </select>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 flex items-center justify-between">
+              <span class="text-[var(--muted-foreground)]">Ngân hàng sẵn sàng:</span>
+              <strong class="tabular-nums">${eb.mode === 'TOPIC_PRACTICE' ? `${tpPool.length} câu khớp (I:${tpP1} · II:${tpP2} · III:${tpP3})` : `${approved.length} câu chính thức`}</strong>
+            </div>
+          </div>
+        ` : ''}
+
+        ${eb.mode === 'TOPIC_PRACTICE' ? `
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold">Chọn Chủ đề / Chuyên đề đưa vào đề:</div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-tp-preset="all" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[11px] font-semibold hover:border-[var(--primary)] cursor-pointer">Tất cả</button>
+                <button type="button" data-tp-preset="12" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[11px] font-semibold hover:border-[var(--primary)] cursor-pointer">Chỉ Lớp 12</button>
+                <button type="button" data-tp-preset="11" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[11px] font-semibold hover:border-[var(--primary)] cursor-pointer">Chỉ Lớp 11</button>
+                <button type="button" data-tp-preset="10" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[11px] font-semibold hover:border-[var(--primary)] cursor-pointer">Chỉ Lớp 10</button>
+                <button type="button" data-tp-preset="none" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[11px] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">Bỏ chọn</button>
+              </div>
+            </div>
+
+            ${[12, 11, 10].map((grade) => {
+              const gTopics = TOPICS.filter((t) => t.grade === grade);
+              return `
+                <div class="space-y-1.5">
+                  <div class="text-[11px] font-bold text-[var(--muted-foreground)] uppercase tracking-wide">Chương trình Lớp ${grade}</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                    ${gTopics.map((t) => {
+                      const st = topicStats.get(t.id) || { total: 0, p1: 0, p2: 0, p3: 0 };
+                      const checked = eb.selectedTopics.includes(t.id);
+                      return `
+                        <label class="flex items-start justify-between gap-2 rounded-lg border ${checked ? 'border-[var(--primary)] bg-[var(--content)]' : 'border-[var(--border)] bg-[var(--card)]'} px-2.5 py-2 cursor-pointer transition-colors">
+                          <span class="flex items-start gap-2 min-w-0">
+                            <input type="checkbox" class="te-tp-chk accent-[var(--primary)] mt-0.5" value="${t.id}" ${checked ? 'checked' : ''} />
+                            <span class="leading-snug"><strong class="block">${esc(t.short)}</strong><span class="text-[11px] text-[var(--muted-foreground)] tabular-nums">I:${st.p1} · II:${st.p2} · III:${st.p3}</span></span>
+                          </span>
+                          <span class="shrink-0 text-[11px] font-bold px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] tabular-nums">${st.total}</span>
+                        </label>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+
+            ${availSkillsForSelectedTopics.length ? `
+              <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-semibold">Lọc chi tiết theo Chủ đề con / Dạng toán (bỏ trống = lấy hết các dạng trong chuyên đề đã tick):</span>
+                  ${eb.selectedSkills.length ? `<button type="button" id="btn-clear-skills" class="text-[11px] text-[var(--primary)] font-semibold hover:underline cursor-pointer">Bỏ lọc dạng toán (${eb.selectedSkills.length})</button>` : ''}
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${availSkillsForSelectedTopics.map((sk) => {
+                    const st = skillStats.get(sk.id) || { total: 0 };
+                    const on = eb.selectedSkills.includes(sk.id);
+                    return `<button type="button" data-te-skill="${sk.id}" class="px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]'}">${esc(sk.name)} <span class="opacity-75 tabular-nums">(${st.total})</span></button>`;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <label class="inline-flex items-center gap-2 text-xs cursor-pointer pt-1">
+              <input type="checkbox" id="te-strict-topic" ${eb.strictTopicOnly ? 'checked' : ''} class="accent-[var(--primary)]" />
+              <span>Chỉ lấy đúng câu hỏi thuộc các chuyên đề/chủ đề con đã chọn (không tự bổ sung câu chuyên đề khác)</span>
+            </label>
+          </div>
+        ` : ''}
+
+        ${eb.mode === 'CUSTOM_PICK' ? `
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold">Giỏ câu hỏi chọn thủ công theo Chủ đề / Chuyên đề:</div>
+              <div id="pick-basket-stats" class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded font-bold bg-[var(--primary)] text-[var(--primary-foreground)] tabular-nums">Đã chọn: ${pickedObjs.length} câu (I:${pkP1} · II:${pkP2} · III:${pkP3})</span>
+                ${Array.from(pkTopicBreakdown.entries()).map(([tid, c]) => `<span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] tabular-nums">${esc(topicName(tid))}: ${c}</span>`).join('')}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              <select id="pick-grade" aria-label="Lọc khối lớp" class="min-h-[36px] rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs font-semibold">
+                <option value="">Tất cả khối lớp</option>
+                <option value="12" ${pf.grade === '12' ? 'selected' : ''}>Lớp 12</option>
+                <option value="11" ${pf.grade === '11' ? 'selected' : ''}>Lớp 11</option>
+                <option value="10" ${pf.grade === '10' ? 'selected' : ''}>Lớp 10</option>
+              </select>
+              <select id="pick-topic" aria-label="Lọc chuyên đề" class="min-h-[36px] rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs font-semibold">
+                <option value="">Tất cả chuyên đề</option>
+                ${filterTopicsForPick.map((t) => `<option value="${t.id}" ${pf.topic === t.id ? 'selected' : ''}>L${t.grade} · ${esc(t.short)} (${(topicStats.get(t.id) || {}).total || 0})</option>`).join('')}
+              </select>
+              <select id="pick-skill" aria-label="Lọc dạng toán" class="min-h-[36px] rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs font-semibold">
+                <option value="">Tất cả chủ đề con</option>
+                ${filterSkillsForPick.map((sk) => `<option value="${sk.id}" ${pf.skill === sk.id ? 'selected' : ''}>${esc(sk.name)} (${(skillStats.get(sk.id) || {}).total || 0})</option>`).join('')}
+              </select>
+              <select id="pick-type" aria-label="Lọc dạng câu" class="min-h-[36px] rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs font-semibold">
+                <option value="">Cả 3 phần</option>
+                <option value="MCQ" ${pf.type === 'MCQ' ? 'selected' : ''}>Phần I · MCQ</option>
+                <option value="TRUE_FALSE" ${pf.type === 'TRUE_FALSE' ? 'selected' : ''}>Phần II · Đúng/Sai</option>
+                <option value="SHORT_ANSWER" ${pf.type === 'SHORT_ANSWER' ? 'selected' : ''}>Phần III · TL ngắn</option>
+              </select>
+              <select id="pick-diff" aria-label="Lọc mức độ" class="min-h-[36px] rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs font-semibold">
+                <option value="">Mọi mức độ</option>
+                <option value="NB" ${pf.diff === 'NB' ? 'selected' : ''}>Nhận biết</option>
+                <option value="TH" ${pf.diff === 'TH' ? 'selected' : ''}>Thông hiểu</option>
+                <option value="VD" ${pf.diff === 'VD' ? 'selected' : ''}>Vận dụng</option>
+                <option value="VDC" ${pf.diff === 'VDC' ? 'selected' : ''}>Vận dụng cao</option>
+              </select>
+              <input id="pick-q" type="search" aria-label="Tìm câu hỏi" autocomplete="off" value="${esc(pf.q)}" placeholder="Tìm từ khóa…" class="min-h-[36px] rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-xs" />
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span class="text-[var(--muted-foreground)] tabular-nums">Đang hiển thị <strong>${filteredPickList.length}</strong> / ${approved.length} câu phù hợp bộ lọc</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="btn-pick-filtered" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-semibold hover:border-[var(--primary)] cursor-pointer">+ Chọn hết đang lọc</button>
+                <button type="button" id="btn-pick-auto1246" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-semibold hover:border-[var(--primary)] cursor-pointer">Chọn nhanh chuẩn 12–4–6</button>
+                <button type="button" id="btn-pick-clear" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">Xóa giỏ (${pickedObjs.length})</button>
+              </div>
+            </div>
+
+            <div id="pick-list-wrap" class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+              ${filteredPickList.length === 0 ? `
+                <div class="rounded-lg border border-dashed border-[var(--border)] bg-[var(--card)] p-6 text-center text-[var(--muted-foreground)]">Không tìm thấy câu hỏi nào khớp bộ lọc hiện tại.</div>
+              ` : filteredPickList.map((q) => {
+                const isPicked = pickedSet.has(q.id);
+                return `
+                  <label class="flex items-start gap-2.5 rounded-lg border ${isPicked ? 'border-[var(--primary)] bg-[var(--content)]' : 'border-[var(--border)] bg-[var(--card)]'} p-3 cursor-pointer transition-colors">
+                    <input type="checkbox" class="te-pick-chk accent-[var(--primary)] mt-1" value="${q.id}" ${isPicked ? 'checked' : ''} />
+                    <div class="flex-1 min-w-0 space-y-1">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="font-bold text-[var(--primary)]">${typeTag(q.type)}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[11px]">${esc(topicName(q.topic_id))}</span>
+                        <span class="text-[11px] text-[var(--muted-foreground)]">· ${esc(skillName(q.skill_id))}</span>
+                        ${diffTag(q.diff)}
+                      </div>
+                      <div class="text-xs leading-relaxed">${renderMathText(q.content)}</div>
+                      <div class="text-[11px] text-[var(--muted-foreground)]">
+                        ${q.type === 'MCQ'
+                          ? `Đáp án đúng: <strong style="color:var(--success)">${q.payload.correct}.</strong> ${renderMathText((q.payload.options.find((o) => o.k === q.payload.correct) || {}).t || '')}`
+                          : q.type === 'TRUE_FALSE'
+                            ? `Đáp án 4 ý: <strong style="color:var(--success)">${q.payload.statements.map((s) => `${s.k}:${s.ok ? 'Đ' : 'S'}`).join(' · ')}</strong>`
+                            : `Đáp án chuẩn: <strong style="color:var(--success)">${esc(q.payload.answer)}</strong>`}
+                      </div>
+                    </div>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Integrated Exam Shuffler / Multi-Code Config -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold">Tùy chọn Đảo đề &amp; Sinh nhiều Mã đề cùng lúc</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Tự động đảo câu hỏi từng phần, đảo đáp án A/B/C/D và cập nhật chính xác bảng đáp án từng mã đề.</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="sm:col-span-2">
+              <label for="te-var-mode" class="block font-semibold mb-1">Chế độ mã đề</label>
+              <select id="te-var-mode" class="w-full min-h-[38px] rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-semibold">
+                <option value="0" ${eb.variantMode === '0' ? 'selected' : ''}>1 đề gốc (không đánh mã đề đảo)</option>
+                <option value="1" ${eb.variantMode === '1' ? 'selected' : ''}>1 mã đề đảo mới (VD: Mã ${eb.startCode})</option>
+                <option value="2" ${eb.variantMode === '2' ? 'selected' : ''}>2 mã đề đảo (${eb.startCode} – ${Number(eb.startCode) + 1})</option>
+                <option value="4" ${eb.variantMode === '4' ? 'selected' : ''}>4 mã đề đảo (${eb.startCode} – ${Number(eb.startCode) + 3}) · Phổ biến</option>
+                <option value="6" ${eb.variantMode === '6' ? 'selected' : ''}>6 mã đề đảo (${eb.startCode} – ${Number(eb.startCode) + 5})</option>
+                <option value="8" ${eb.variantMode === '8' ? 'selected' : ''}>8 mã đề đảo (${eb.startCode} – ${Number(eb.startCode) + 7})</option>
+              </select>
+            </div>
+            <div>
+              <label for="te-start-code" class="block font-semibold mb-1">Mã đề bắt đầu</label>
+              <input id="te-start-code" type="number" min="100" max="990" value="${eb.startCode}" ${!isMultiOrShuffle ? 'disabled' : ''} class="w-full min-h-[38px] rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-xs font-semibold tabular-nums disabled:opacity-45" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-x-5 gap-y-2 pt-0.5 ${!isMultiOrShuffle ? 'opacity-50' : ''}">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="te-sh-q" ${eb.shuffleQ ? 'checked' : ''} ${!isMultiOrShuffle ? 'disabled' : ''} class="accent-[var(--primary)]" />
+              <span>Đảo thứ tự câu hỏi trong từng phần</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="te-sh-diff" ${eb.keepDiff ? 'checked' : ''} ${!isMultiOrShuffle ? 'disabled' : ''} class="accent-[var(--primary)]" />
+              <span>Giữ thứ tự Dễ → Khó (NB→VDC)</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="te-sh-opt" ${eb.shuffleOpt ? 'checked' : ''} ${!isMultiOrShuffle ? 'disabled' : ''} class="accent-[var(--primary)]" />
+              <span>Đảo đáp án A/B/C/D (Phần I)</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="te-sh-tf" ${eb.shuffleTf ? 'checked' : ''} ${!isMultiOrShuffle ? 'disabled' : ''} class="accent-[var(--primary)]" />
+              <span>Đảo 4 ý a/b/c/d (Phần II)</span>
+            </label>
           </div>
         </div>
-        <div id="te-topics-box" class="hidden space-y-2">
-          <div class="font-semibold">Chọn các chuyên đề đưa vào đề:</div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 max-h-48 overflow-y-auto pr-1">
-            ${TOPICS.map((t, i) => `
-              <label class="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs cursor-pointer">
-                <input type="checkbox" class="te-tp-chk accent-[var(--primary)]" value="${t.id}" ${i < 4 ? 'checked' : ''} />
-                <span><strong>Lớp ${t.grade}:</strong> ${esc(t.short)}</span>
-              </label>
-            `).join('')}
-          </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="submit" class="min-h-[42px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] px-5 py-2 font-semibold hover:opacity-90 transition-opacity cursor-pointer">${submitLabel}</button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="te-tier" class="block font-semibold mb-1">Mức độ mục tiêu</label>
-            <select id="te-tier" class="w-full min-h-[42px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-xs font-semibold">
-              <option value="5+" ${UI.landingLevel === '5+' ? 'selected' : ''}>Mức 5+ (Nền tảng)</option><option value="7+" ${UI.landingLevel === '7+' ? 'selected' : ''}>Mức 7+ (Khá giỏi)</option><option value="9+" ${UI.landingLevel === '9+' ? 'selected' : ''}>Mức 9+ (Phân hóa cao)</option>
-            </select>
-          </div>
-          <div>
-            <label for="te-comp" class="block font-semibold mb-1">Cấu trúc &amp; Thời lượng</label>
-            <select id="te-comp" class="w-full min-h-[42px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:text-xs font-semibold">
-              <option value="false">Chuẩn 12–4–6 (90 phút)</option><option value="true">Rút gọn 6–2–3 (45 phút)</option>
-            </select>
-          </div>
-        </div>
-        <button type="submit" class="min-h-[42px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] px-5 py-2 font-semibold hover:opacity-90 transition-opacity cursor-pointer">Sinh đề &amp; Giao cho lớp</button>
       </form>
     </div>
 
-    <div class="surface-card rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 overflow-x-auto">
-      <h2 class="text-sm font-bold mb-3 tabular-nums">Danh sách đề đã tạo (${DB.exams.length})</h2>
+    <div class="surface-card rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 overflow-x-auto space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-bold tabular-nums">Danh sách đề &amp; Mã đề đã tạo (${DB.exams.length})</h2>
+        <span class="text-xs text-[var(--muted-foreground)]">Bấm <strong>Đảo mã đề</strong> ở bất kỳ đề nào để nhân bản thành 2–8 mã đề khác nhau kèm bảng đáp án đối chiếu.</span>
+      </div>
       <table class="w-full text-left border-collapse text-xs">
-        <thead><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]"><th class="py-2 pr-3">Tên đề</th><th class="py-2 pr-3">Mức</th><th class="py-2 pr-3">Số câu</th><th class="py-2"></th></tr></thead>
+        <thead>
+          <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+            <th class="py-2 pr-3">Tên đề</th>
+            <th class="py-2 pr-3">Mã đề</th>
+            <th class="py-2 pr-3">Mức</th>
+            <th class="py-2 pr-3">Cấu trúc</th>
+            <th class="py-2 text-right">Thao tác</th>
+          </tr>
+        </thead>
         <tbody>
-          ${DB.exams.map((ex) => `
-            <tr class="border-b border-[var(--border)]">
-              <td class="py-2.5 pr-3 font-semibold">${esc(ex.title)}</td>
-              <td class="py-2.5 pr-3 font-semibold">${esc(ex.tier)}</td>
-              <td class="py-2.5 pr-3 tabular-nums">${ex.items.length}&nbsp;câu</td>
-              <td class="py-2.5 text-right"><button type="button" data-print-ex="${ex.id}" class="min-h-[36px] rounded-lg border border-[var(--border)] px-3 py-1 text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer">Xem đề &amp; In A4</button></td>
-            </tr>
-          `).join('')}
+          ${DB.exams.map((ex) => {
+            const c1 = ex.items.filter((q) => q.type === 'MCQ').length;
+            const c2 = ex.items.filter((q) => q.type === 'TRUE_FALSE').length;
+            const c3 = ex.items.filter((q) => q.type === 'SHORT_ANSWER').length;
+            const siblings = ex.parentExamId ? (batchGroups.get(ex.parentExamId) || []) : (batchGroups.get(ex.id) || []);
+            return `
+              <tr class="border-b border-[var(--border)]">
+                <td class="py-2.5 pr-3">
+                  <div class="font-semibold">${esc(ex.title)}</div>
+                  ${ex.topicIds && ex.topicIds.length ? `<div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">Chuyên đề: ${ex.topicIds.slice(0, 3).map((id) => esc(topicName(id))).join(', ')}${ex.topicIds.length > 3 ? ` +${ex.topicIds.length - 3}` : ''}</div>` : ''}
+                </td>
+                <td class="py-2.5 pr-3 whitespace-nowrap">${ex.examCode ? `<span class="px-2 py-0.5 rounded bg-[var(--content)] font-bold tabular-nums">Mã ${esc(ex.examCode)}</span>` : '<span class="text-[var(--muted-foreground)]">Đề gốc</span>'}</td>
+                <td class="py-2.5 pr-3 font-semibold">${esc(ex.tier)}</td>
+                <td class="py-2.5 pr-3 tabular-nums whitespace-nowrap">${ex.items.length}&nbsp;câu <span class="text-[var(--muted-foreground)]">(${c1}–${c2}–${c3})</span></td>
+                <td class="py-2.5 text-right whitespace-nowrap">
+                  <div class="inline-flex flex-wrap justify-end gap-1.5">
+                    <button type="button" data-shuffle-ex="${ex.id}" class="min-h-[34px] rounded-lg border border-[var(--primary)] bg-[var(--background)] text-[var(--primary)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition-colors cursor-pointer">Đảo mã đề</button>
+                    ${siblings.length >= 2 ? `<button type="button" data-print-batch="${ex.parentExamId || ex.id}" class="min-h-[34px] rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer">In gộp ${siblings.length} mã</button>` : ''}
+                    <button type="button" data-print-ex="${ex.id}" class="min-h-[34px] rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer">Xem đề &amp; In A4</button>
+                    <button type="button" data-del-ex="${ex.id}" class="min-h-[34px] rounded-lg border border-[var(--border)] px-2 py-1 text-xs text-[var(--muted-foreground)] hover:border-[var(--error)] hover:text-[var(--error)] transition-colors cursor-pointer">Xóa</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('')}
         </tbody>
       </table>
     </div>
   `;
 
-  $('#te-mode').addEventListener('change', () => {
-    $('#te-topics-box').classList.toggle('hidden', $('#te-mode').value !== 'TOPIC_PRACTICE');
-  });
+  // Bind mode switchers & inputs
+  $$('[data-eb-mode]').forEach((btn) => btn.addEventListener('click', () => {
+    eb.mode = btn.dataset.ebMode;
+    renderTeacherExams();
+  }));
+  $('#te-name').addEventListener('input', (e) => { eb.title = e.target.value; });
+  if ($('#te-tier')) $('#te-tier').addEventListener('change', (e) => { eb.tier = e.target.value; });
+  if ($('#te-comp')) $('#te-comp').addEventListener('change', (e) => { eb.compact = e.target.value; });
+  if ($('#te-dur')) $('#te-dur').addEventListener('input', (e) => { eb.duration = Number(e.target.value) || 45; });
 
-  $('#f-t-exam').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const mode = $('#te-mode').value;
-    const topicIds = mode === 'TOPIC_PRACTICE' ? $$('.te-tp-chk:checked').map((x) => x.value) : [];
-    if (mode === 'TOPIC_PRACTICE' && !topicIds.length) { toast('Hãy chọn ít nhất 1 chuyên đề!', 'error'); return; }
-    const ex = generateExam({ title: $('#te-name').value.trim(), mode, topicIds, tier: $('#te-tier').value, compact: $('#te-comp').value === 'true', classId: 'cls_12a1', user: UI.user });
-    toast(`Đã tạo và giao "${ex.title}" cho lớp!`, 'success');
+  // Bind Topic Practice controls
+  $$('[data-tp-preset]').forEach((btn) => btn.addEventListener('click', () => {
+    const p = btn.dataset.tpPreset;
+    if (p === 'all') eb.selectedTopics = TOPICS.map((t) => t.id);
+    else if (p === 'none') eb.selectedTopics = [];
+    else eb.selectedTopics = TOPICS.filter((t) => String(t.grade) === p).map((t) => t.id);
+    eb.selectedSkills = eb.selectedSkills.filter((sid) => eb.selectedTopics.includes(SKILLS.find((s) => s.id === sid)?.topic_id));
+    renderTeacherExams();
+  }));
+  $$('.te-tp-chk').forEach((chk) => chk.addEventListener('change', () => {
+    if (chk.checked) { if (!eb.selectedTopics.includes(chk.value)) eb.selectedTopics.push(chk.value); }
+    else {
+      eb.selectedTopics = eb.selectedTopics.filter((id) => id !== chk.value);
+      eb.selectedSkills = eb.selectedSkills.filter((sid) => SKILLS.find((s) => s.id === sid)?.topic_id !== chk.value);
+    }
+    renderTeacherExams();
+  }));
+  $$('[data-te-skill]').forEach((btn) => btn.addEventListener('click', () => {
+    const sid = btn.dataset.teSkill;
+    if (eb.selectedSkills.includes(sid)) eb.selectedSkills = eb.selectedSkills.filter((x) => x !== sid);
+    else eb.selectedSkills.push(sid);
+    renderTeacherExams();
+  }));
+  if ($('#btn-clear-skills')) $('#btn-clear-skills').addEventListener('click', () => { eb.selectedSkills = []; renderTeacherExams(); });
+  if ($('#te-strict-topic')) $('#te-strict-topic').addEventListener('change', (e) => { eb.strictTopicOnly = e.target.checked; });
+
+  // Bind Custom Question Picker controls
+  if ($('#pick-grade')) $('#pick-grade').addEventListener('change', (e) => {
+    pf.grade = e.target.value; pf.topic = ''; pf.skill = ''; renderTeacherExams();
+  });
+  if ($('#pick-topic')) $('#pick-topic').addEventListener('change', (e) => {
+    pf.topic = e.target.value; pf.skill = ''; renderTeacherExams();
+  });
+  if ($('#pick-skill')) $('#pick-skill').addEventListener('change', (e) => { pf.skill = e.target.value; renderTeacherExams(); });
+  if ($('#pick-type')) $('#pick-type').addEventListener('change', (e) => { pf.type = e.target.value; renderTeacherExams(); });
+  if ($('#pick-diff')) $('#pick-diff').addEventListener('change', (e) => { pf.diff = e.target.value; renderTeacherExams(); });
+  if ($('#pick-q')) $('#pick-q').addEventListener('input', (e) => {
+    const pos = e.target.selectionStart ?? e.target.value.length;
+    pf.q = e.target.value;
+    renderTeacherExams();
+    const inp = $('#pick-q');
+    if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+  });
+  $$('.te-pick-chk').forEach((chk) => chk.addEventListener('change', () => {
+    if (chk.checked) { if (!eb.pickedIds.includes(chk.value)) eb.pickedIds.push(chk.value); }
+    else eb.pickedIds = eb.pickedIds.filter((id) => id !== chk.value);
+    renderTeacherExams();
+  }));
+  if ($('#btn-pick-filtered')) $('#btn-pick-filtered').addEventListener('click', () => {
+    const ids = filteredPickList.map((q) => q.id);
+    eb.pickedIds = Array.from(new Set([...eb.pickedIds, ...ids]));
     renderTeacherExams();
   });
+  if ($('#btn-pick-auto1246')) $('#btn-pick-auto1246').addEventListener('click', () => {
+    const pool = filteredPickList.length ? filteredPickList : approved;
+    const p1 = shuffle(pool.filter((q) => q.type === 'MCQ')).slice(0, 12);
+    const p2 = shuffle(pool.filter((q) => q.type === 'TRUE_FALSE')).slice(0, 4);
+    const p3 = shuffle(pool.filter((q) => q.type === 'SHORT_ANSWER')).slice(0, 6);
+    eb.pickedIds = [...p1, ...p2, ...p3].map((q) => q.id);
+    toast(`Đã chọn nhanh ${eb.pickedIds.length} câu (${p1.length}–${p2.length}–${p3.length}) từ danh sách đang lọc!`, 'success');
+    renderTeacherExams();
+  });
+  if ($('#btn-pick-clear')) $('#btn-pick-clear').addEventListener('click', () => { eb.pickedIds = []; renderTeacherExams(); });
 
+  // Bind Shuffler config controls
+  $('#te-var-mode').addEventListener('change', (e) => { eb.variantMode = e.target.value; renderTeacherExams(); });
+  $('#te-start-code').addEventListener('input', (e) => { eb.startCode = Number(e.target.value) || 101; });
+  $('#te-sh-q').addEventListener('change', (e) => { eb.shuffleQ = e.target.checked; });
+  $('#te-sh-diff').addEventListener('change', (e) => { eb.keepDiff = e.target.checked; });
+  $('#te-sh-opt').addEventListener('change', (e) => { eb.shuffleOpt = e.target.checked; });
+  $('#te-sh-tf').addEventListener('change', (e) => { eb.shuffleTf = e.target.checked; });
+
+  // Form submission
+  $('#f-t-exam').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = eb.title.trim();
+    if (eb.mode === 'TOPIC_PRACTICE' && !eb.selectedTopics.length && !eb.selectedSkills.length) {
+      toast('Hãy chọn ít nhất 1 Chuyên đề hoặc Chủ đề con!', 'error');
+      return;
+    }
+    if (eb.mode === 'CUSTOM_PICK' && !eb.pickedIds.length) {
+      toast('Giỏ câu hỏi đang trống! Hãy tích chọn câu hỏi theo chủ đề trước khi tạo đề.', 'error');
+      return;
+    }
+
+    const pickedTopics = eb.mode === 'CUSTOM_PICK'
+      ? Array.from(new Set(pickedObjs.map((q) => q.topic_id)))
+      : eb.mode === 'TOPIC_PRACTICE'
+        ? eb.selectedTopics
+        : [];
+    const shuffleCfg = {
+      shuffleQuestions: eb.shuffleQ,
+      keepDifficultyOrder: eb.keepDiff,
+      shuffleMcqOptions: eb.shuffleOpt,
+      shuffleTfStatements: eb.shuffleTf,
+    };
+
+    if (eb.variantMode === '0') {
+      const ex = generateExam({
+        title,
+        mode: eb.mode,
+        tier: eb.tier,
+        topicIds: pickedTopics,
+        skillIds: eb.mode === 'TOPIC_PRACTICE' ? eb.selectedSkills : [],
+        questionIds: eb.mode === 'CUSTOM_PICK' ? eb.pickedIds : [],
+        strictTopicOnly: eb.strictTopicOnly,
+        compact: eb.compact === 'true',
+        duration: eb.mode === 'CUSTOM_PICK' ? eb.duration : null,
+        classId: 'cls_12a1',
+        user: UI.user,
+      });
+      if (!ex.items.length) { toast('Không tìm thấy câu hỏi phù hợp trong kho cho lựa chọn này.', 'error'); return; }
+      toast(`Đã tạo và giao "${ex.title}" (${ex.items.length} câu) cho lớp!`, 'success');
+      renderTeacherExams();
+      openExamPrintModal(ex);
+    } else {
+      const baseEx = generateExam({
+        title,
+        mode: eb.mode,
+        tier: eb.tier,
+        topicIds: pickedTopics,
+        skillIds: eb.mode === 'TOPIC_PRACTICE' ? eb.selectedSkills : [],
+        questionIds: eb.mode === 'CUSTOM_PICK' ? eb.pickedIds : [],
+        strictTopicOnly: eb.strictTopicOnly,
+        compact: eb.compact === 'true',
+        duration: eb.mode === 'CUSTOM_PICK' ? eb.duration : null,
+        classId: 'cls_12a1',
+        saveToStore: false,
+        user: UI.user,
+      });
+      if (!baseEx.items.length) { toast('Không tìm thấy câu hỏi phù hợp trong kho cho lựa chọn này.', 'error'); return; }
+      const variants = createShuffledExamVariants(baseEx, {
+        count: Number(eb.variantMode),
+        startCode: eb.startCode,
+        ...shuffleCfg,
+        saveToStore: true,
+        user: UI.user,
+      });
+      toast(`Đã sinh thành công ${variants.length} mã đề đảo (${variants.map((v) => v.examCode).join(', ')})!`, 'success');
+      renderTeacherExams();
+      if (variants.length > 1) openMultiExamPrintModal(variants);
+      else openExamPrintModal(variants[0]);
+    }
+  });
+
+  // Table row action bindings
   $$('[data-print-ex]').forEach((b) => b.addEventListener('click', () => {
     const ex = DB.exams.find((x) => x.id === b.dataset.printEx);
     if (ex) openExamPrintModal(ex);
   }));
+  $$('[data-shuffle-ex]').forEach((b) => b.addEventListener('click', () => {
+    const ex = DB.exams.find((x) => x.id === b.dataset.shuffleEx);
+    if (ex) openShuffleExamModal(ex);
+  }));
+  $$('[data-print-batch]').forEach((b) => b.addEventListener('click', () => {
+    const pid = b.dataset.printBatch;
+    const list = DB.exams.filter((x) => x.parentExamId === pid && x.examCode).sort((a, c) => Number(a.examCode) - Number(c.examCode));
+    if (list.length) openMultiExamPrintModal(list);
+  }));
+  $$('[data-del-ex]').forEach((b) => b.addEventListener('click', () => {
+    const idx = DB.exams.findIndex((x) => x.id === b.dataset.delEx);
+    if (idx === -1) return;
+    const removed = DB.exams[idx];
+    DB.exams.splice(idx, 1);
+    saveDB();
+    renderTeacherExams();
+    toast(`Đã xóa "${removed.title}".`, 'info', () => {
+      DB.exams.splice(idx, 0, removed);
+      saveDB();
+      renderTeacherExams();
+      toast('Đã khôi phục đề thi.', 'success');
+    });
+  }));
 }
 
-function openExamPrintModal(ex) {
+function openShuffleExamModal(baseExam) {
+  const c1 = baseExam.items.filter((q) => q.type === 'MCQ').length;
+  const c2 = baseExam.items.filter((q) => q.type === 'TRUE_FALSE').length;
+  const c3 = baseExam.items.filter((q) => q.type === 'SHORT_ANSWER').length;
+  openModal(`Đảo đề & Sinh nhiều Mã đề`, `
+    <div class="space-y-4 text-xs">
+      <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+        <div class="text-[11px] font-semibold text-[var(--muted-foreground)]">Đề gốc được chọn để đảo:</div>
+        <div class="text-sm font-bold">${esc(baseExam.title)}</div>
+        <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums">Cấu trúc: ${baseExam.items.length} câu (Phần I: ${c1} · Phần II: ${c2} · Phần III: ${c3}) · Thời gian: ${baseExam.duration} phút</div>
+      </div>
+
+      <form id="f-modal-shuffle" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="ms-count" class="block font-semibold mb-1">Số lượng mã đề cần sinh</label>
+            <select id="ms-count" class="w-full min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs font-semibold">
+              <option value="1">1 mã đề đảo mới</option>
+              <option value="2">2 mã đề đảo (VD: 101, 102)</option>
+              <option value="4" selected>4 mã đề đảo (VD: 101, 102, 103, 104)</option>
+              <option value="6">6 mã đề đảo (VD: 101 → 106)</option>
+              <option value="8">8 mã đề đảo (VD: 101 → 108)</option>
+            </select>
+          </div>
+          <div>
+            <label for="ms-start" class="block font-semibold mb-1">Mã đề bắt đầu</label>
+            <input id="ms-start" type="number" min="100" max="990" value="101" class="w-full min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs font-semibold tabular-nums" />
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-2">
+          <div class="font-semibold">Quy tắc đảo đề chuẩn Bộ GD&amp;ĐT:</div>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="ms-sh-q" checked class="accent-[var(--primary)]" />
+            <span><strong>Đảo thứ tự câu hỏi</strong> trong từng Phần I, II, III</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="ms-keep-diff" checked class="accent-[var(--primary)]" />
+            <span><strong>Giữ thứ tự Dễ → Khó</strong> (NB → TH → VD → VDC) bên trong mỗi phần</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="ms-sh-opt" checked class="accent-[var(--primary)]" />
+            <span><strong>Đảo phương án A/B/C/D</strong> ở Phần I &amp; tự động cập nhật đáp án đúng (giữ nguyên câu có "Tất cả đều đúng")</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="ms-sh-tf" class="accent-[var(--primary)]" />
+            <span><strong>Đảo thứ tự 4 ý a/b/c/d</strong> ở Phần II (Đúng / Sai)</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap justify-end gap-2 pt-1">
+          <button type="button" id="ms-cancel" class="min-h-[40px] rounded-lg border border-[var(--border)] px-4 py-2 font-semibold cursor-pointer">Hủy</button>
+          <button type="submit" class="min-h-[40px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] px-5 py-2 font-semibold hover:opacity-90 cursor-pointer">Sinh các mã đề &amp; Xem bản in gộp</button>
+        </div>
+      </form>
+    </div>
+  `);
+
+  $('#ms-cancel').addEventListener('click', closeModal);
+  $('#f-modal-shuffle').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const variants = createShuffledExamVariants(baseExam, {
+      count: Number($('#ms-count').value) || 4,
+      startCode: Number($('#ms-start').value) || 101,
+      shuffleQuestions: $('#ms-sh-q').checked,
+      keepDifficultyOrder: $('#ms-keep-diff').checked,
+      shuffleMcqOptions: $('#ms-sh-opt').checked,
+      shuffleTfStatements: $('#ms-sh-tf').checked,
+      saveToStore: true,
+      user: UI.user,
+    });
+    toast(`Đã đảo thành công ${variants.length} mã đề (${variants.map((v) => v.examCode).join(', ')})!`, 'success');
+    if (UI.tab === 't-exams') renderTeacherExams();
+    if (variants.length > 1) openMultiExamPrintModal(variants);
+    else openExamPrintModal(variants[0]);
+  });
+}
+
+function renderSingleExamSheetHtml(ex, addPageBreak = false) {
   const p1 = ex.items.filter((q) => q.type === 'MCQ');
   const p2 = ex.items.filter((q) => q.type === 'TRUE_FALSE');
   const p3 = ex.items.filter((q) => q.type === 'SHORT_ANSWER');
-  openModal(`Xem trước & In A4: ${ex.title}`, `
-    <div class="flex justify-end no-print"><button type="button" onclick="window.print()" class="min-h-[38px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] px-4 py-1.5 text-xs font-semibold cursor-pointer">In / Lưu PDF</button></div>
-    <div class="text-center border-b border-[var(--border)] pb-3">
-      <div class="text-base font-bold uppercase">${esc(ex.title)}</div>
-      <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Môn Toán THPT · Thời gian: ${ex.duration}&nbsp;phút · Cấu trúc ${p1.length}–${p2.length}–${p3.length}</div>
-    </div>
-    <div class="space-y-3 text-xs">
+  return `
+    <div class="${addPageBreak ? 'print-break border-t-2 border-[var(--border)] pt-5 mt-5' : ''} space-y-3 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+        <div class="flex-1 text-center">
+          <div class="text-base font-bold uppercase">${esc(ex.title)}</div>
+          <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Môn Toán THPT · Thời gian: ${ex.duration}&nbsp;phút · Cấu trúc ${p1.length}–${p2.length}–${p3.length}</div>
+        </div>
+        ${ex.examCode ? `<div class="shrink-0 rounded-lg border-2 border-[var(--foreground)] px-3 py-1.5 text-center font-bold tabular-nums">MÃ ĐỀ ${esc(ex.examCode)}</div>` : ''}
+      </div>
       ${p1.length ? `
         <div class="font-bold text-[var(--primary)]">PHẦN I. TRẮC NGHIỆM NHIỀU LỰA CHỌN (${p1.length}&nbsp;câu)</div>
         ${p1.map((q, i) => `<div><strong>Câu ${i+1}.</strong> ${renderMathText(q.content)}<div class="grid grid-cols-2 gap-1 pl-3 mt-1">${q.payload.options.map((o) => `<div><strong>${o.k}.</strong> ${renderMathText(o.t)}</div>`).join('')}</div></div>`).join('')}
@@ -4231,13 +5109,112 @@ function openExamPrintModal(ex) {
         ${p3.map((q, i) => `<div><strong>Câu ${i+1}.</strong> ${renderMathText(q.content)}</div>`).join('')}
       ` : ''}
       <div class="border-t border-dashed border-[var(--border)] pt-3">
-        <div class="font-bold" style="color:var(--success)">BẢNG ĐÁP ÁN CHUẨN (GIÁO VIÊN)</div>
+        <div class="font-bold" style="color:var(--success)">BẢNG ĐÁP ÁN CHUẨN${ex.examCode ? ` — MÃ ĐỀ ${esc(ex.examCode)}` : ' (GIÁO VIÊN)'}</div>
         ${p1.length ? `<div class="tabular-nums"><strong>Phần I:</strong> ${p1.map((q,i)=>`${i+1}.${q.payload.correct}`).join(' · ')}</div>` : ''}
         ${p2.length ? `<div class="tabular-nums"><strong>Phần II:</strong> ${p2.map((q,i)=>`Câu ${i+1}: ${q.payload.statements.map(s=>s.ok?'Đ':'S').join('')}`).join(' · ')}</div>` : ''}
         ${p3.length ? `<div class="tabular-nums"><strong>Phần III:</strong> ${p3.map((q,i)=>`Câu ${i+1}: ${q.payload.answer}`).join(' · ')}</div>` : ''}
       </div>
     </div>
+  `;
+}
+
+function openExamPrintModal(ex) {
+  openModal(`Xem trước & In A4: ${ex.title}`, `
+    <div class="flex flex-wrap justify-between items-center gap-2 no-print">
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" id="btn-modal-shuffle-now" class="min-h-[36px] rounded-lg border border-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition-colors cursor-pointer">Đảo thành nhiều mã đề</button>
+        <button type="button" id="btn-modal-csv-one" class="min-h-[36px] rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer">Tải đáp án CSV</button>
+      </div>
+      <button type="button" onclick="window.print()" class="min-h-[38px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] px-4 py-1.5 text-xs font-semibold cursor-pointer">In / Lưu PDF</button>
+    </div>
+    ${renderSingleExamSheetHtml(ex, false)}
   `);
+  $('#btn-modal-shuffle-now').addEventListener('click', () => openShuffleExamModal(ex));
+  $('#btn-modal-csv-one').addEventListener('click', () => {
+    exportExamAnswersCsv([ex], `dap_an_${ex.examCode || ex.id}.csv`);
+    toast('Đã xuất tệp CSV đáp án!', 'success');
+  });
+}
+
+function openMultiExamPrintModal(examList) {
+  if (!examList || !examList.length) return;
+  const maxP1 = Math.max(...examList.map((e) => e.items.filter((q) => q.type === 'MCQ').length));
+  const maxP2 = Math.max(...examList.map((e) => e.items.filter((q) => q.type === 'TRUE_FALSE').length));
+  const maxP3 = Math.max(...examList.map((e) => e.items.filter((q) => q.type === 'SHORT_ANSWER').length));
+
+  const renderComparisonTable = () => `
+    <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2.5 text-xs">
+      <div class="font-bold text-sm" style="color:var(--success)">BẢNG ĐÁP ÁN ĐỐI CHIẾU TẤT CẢ MÃ ĐỀ (${examList.map((e) => e.examCode || 'Gốc').join(' · ')})</div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs tabular-nums">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-1.5 pr-3">Câu / Phần</th>
+              ${examList.map((e) => `<th class="py-1.5 px-2 text-center font-bold text-[var(--foreground)]">Mã ${esc(e.examCode || 'Gốc')}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${Array.from({ length: maxP1 }, (_, i) => `
+              <tr class="border-b border-[var(--border)]">
+                <td class="py-1 pr-3 font-semibold">Phần I · Câu ${i + 1}</td>
+                ${examList.map((e) => {
+                  const q = e.items.filter((x) => x.type === 'MCQ')[i];
+                  return `<td class="py-1 px-2 text-center font-bold">${q ? esc(q.payload.correct) : '—'}</td>`;
+                }).join('')}
+              </tr>
+            `).join('')}
+            ${Array.from({ length: maxP2 }, (_, i) => `
+              <tr class="border-b border-[var(--border)]">
+                <td class="py-1 pr-3 font-semibold">Phần II · Câu ${i + 1}</td>
+                ${examList.map((e) => {
+                  const q = e.items.filter((x) => x.type === 'TRUE_FALSE')[i];
+                  return `<td class="py-1 px-2 text-center font-bold">${q ? q.payload.statements.map((s) => (s.ok ? 'Đ' : 'S')).join('') : '—'}</td>`;
+                }).join('')}
+              </tr>
+            `).join('')}
+            ${Array.from({ length: maxP3 }, (_, i) => `
+              <tr class="border-b border-[var(--border)]">
+                <td class="py-1 pr-3 font-semibold">Phần III · Câu ${i + 1}</td>
+                ${examList.map((e) => {
+                  const q = e.items.filter((x) => x.type === 'SHORT_ANSWER')[i];
+                  return `<td class="py-1 px-2 text-center font-bold">${q ? esc(q.payload.answer) : '—'}</td>`;
+                }).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  let activeView = 'ALL';
+  const renderBody = () => {
+    openModal(`Bộ ${examList.length} Mã đề đảo (${examList.map((e) => e.examCode).join(', ')})`, `
+      <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-mv="ALL" class="min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer ${activeView === 'ALL' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'border-[var(--border)]'}">Tất cả (In gộp)</button>
+          <button type="button" data-mv="KEY" class="min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer ${activeView === 'KEY' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'border-[var(--border)]'}">Bảng đáp án</button>
+          ${examList.map((e) => `<button type="button" data-mv="${esc(e.id)}" class="min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-semibold tabular-nums cursor-pointer ${activeView === e.id ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'border-[var(--border)]'}">Mã ${esc(e.examCode)}</button>`).join('')}
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" id="btn-mv-csv" class="min-h-[36px] rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--primary)] cursor-pointer">Tải CSV đáp án</button>
+          <button type="button" onclick="window.print()" class="min-h-[36px] rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] px-4 py-1.5 text-xs font-semibold cursor-pointer">In / Lưu PDF</button>
+        </div>
+      </div>
+
+      ${activeView === 'KEY'
+        ? renderComparisonTable()
+        : activeView === 'ALL'
+          ? `${renderComparisonTable()}${examList.map((e) => renderSingleExamSheetHtml(e, true)).join('')}`
+          : renderSingleExamSheetHtml(examList.find((e) => e.id === activeView) || examList[0], false)}
+    `);
+    $$('[data-mv]').forEach((b) => b.addEventListener('click', () => { activeView = b.dataset.mv; renderBody(); }));
+    $('#btn-mv-csv').addEventListener('click', () => {
+      exportExamAnswersCsv(examList, `bang_dap_an_${examList[0].examCode}_${examList[examList.length - 1].examCode}.csv`);
+      toast(`Đã xuất bảng đáp án CSV cho ${examList.length} mã đề!`, 'success');
+    });
+  };
+  renderBody();
 }
 
 /* ==================== 13. LANDING <-> APP NAVIGATION & BOOTSTRAP ==================== */
@@ -4362,6 +5339,7 @@ document.addEventListener('keydown', (e) => {
     var cfg = matrixData[levelKey];
     if (!cfg) return;
     UI.landingLevel = levelKey;
+    UI.examBuilder.tier = levelKey;
     levelTabs.forEach(function (tab) {
       var isSelected = tab.getAttribute('data-level') === levelKey;
       tab.setAttribute('aria-selected', String(isSelected));

@@ -204,15 +204,155 @@ function generateParametricVariant(weakness, topicName, skillName) {
   };
 }
 
+const LOCK_OPTION_SHUFFLE_RE = /tất cả.*đúng|cả\s+[a-d]\s+và\s+[a-d]|cả\s+(hai|ba|bốn)|không có phương án|các phương án trên/i;
+
+function deepCloneQuestion(q) {
+  const payload = typeof q.payload_json === 'string'
+    ? JSON.parse(q.payload_json)
+    : q.payload_json
+      ? JSON.parse(JSON.stringify(q.payload_json))
+      : q.payload
+        ? JSON.parse(JSON.stringify(q.payload))
+        : {};
+  const clone = { ...q };
+  if ('payload_json' in q) clone.payload_json = payload;
+  else clone.payload = payload;
+  return clone;
+}
+
 /**
- * Tạo đề thi thử tốt nghiệp (12-4-6) hoặc Đề luyện theo Chuyên đề
+ * Đảo đề chuẩn Toán THPT 12-4-6:
+ * - Đảo thứ tự câu hỏi trong từng Phần I / II / III (tùy chọn giữ thứ tự Dễ -> Khó NB -> VDC)
+ * - Đảo phương án A/B/C/D cho Phần I & tự động cập nhật lại đáp án đúng (bỏ qua câu "Tất cả đều đúng")
+ * - Tùy chọn đảo thứ tự 4 ý a/b/c/d cho Phần II Đúng/Sai
+ */
+function shuffleExamVariant(items, {
+  examCode = '101',
+  shuffleQuestions = true,
+  keepDifficultyOrder = true,
+  shuffleMcqOptions = true,
+  shuffleTfStatements = false,
+} = {}) {
+  const getType = (q) => q.question_type || q.type;
+  const getDiff = (q) => q.difficulty || q.diff || 'TH';
+  const getPayload = (q) => (typeof q.payload_json === 'string' ? JSON.parse(q.payload_json) : (q.payload_json || q.payload || {}));
+
+  const shufflePart = (partItems) => {
+    const cloned = partItems.map(deepCloneQuestion);
+    if (!shuffleQuestions) return cloned;
+    if (!keepDifficultyOrder) return shuffle(cloned);
+    const ordered = [];
+    for (const d of ['NB', 'TH', 'VD', 'VDC']) {
+      ordered.push(...shuffle(cloned.filter((q) => getDiff(q) === d)));
+    }
+    const known = new Set(['NB', 'TH', 'VD', 'VDC']);
+    ordered.push(...shuffle(cloned.filter((q) => !known.has(getDiff(q)))));
+    return ordered;
+  };
+
+  const transformQuestion = (q) => {
+    const qType = getType(q);
+    const payload = getPayload(q);
+    if (qType === 'MCQ' && shuffleMcqOptions && Array.isArray(payload.options) && payload.options.length >= 2) {
+      const hasLockedOpt = payload.options.some((o) => LOCK_OPTION_SHUFFLE_RE.test(o.text || o.t || ''));
+      if (!hasLockedOpt) {
+        const keyField = 'key' in payload.options[0] ? 'key' : 'k';
+        const tagged = payload.options.map((o) => ({
+          ...o,
+          __isCorrect: String(o[keyField]).toUpperCase() === String(payload.correct || 'A').toUpperCase(),
+        }));
+        let mixed = shuffle(tagged);
+        // Ensure a visible permutation when 4 options exist
+        if (mixed.length === 4 && mixed.every((o, i) => o[keyField] === tagged[i][keyField])) {
+          mixed = [...mixed.slice(1), mixed[0]];
+        }
+        const labels = ['A', 'B', 'C', 'D'];
+        let newCorrect = payload.correct;
+        payload.options = mixed.map((o, idx) => {
+          const nk = labels[idx] || String.fromCharCode(65 + idx);
+          if (o.__isCorrect) newCorrect = nk;
+          const clean = { ...o, [keyField]: nk };
+          delete clean.__isCorrect;
+          return clean;
+        });
+        payload.correct = newCorrect;
+      }
+    } else if (qType === 'TRUE_FALSE' && shuffleTfStatements && Array.isArray(payload.statements) && payload.statements.length >= 2) {
+      const keyField = 'key' in payload.statements[0] ? 'key' : 'k';
+      const labels = ['a', 'b', 'c', 'd'];
+      const mixed = shuffle(payload.statements);
+      payload.statements = mixed.map((st, idx) => ({ ...st, [keyField]: labels[idx] || String.fromCharCode(97 + idx) }));
+    }
+    if ('payload_json' in q) q.payload_json = payload;
+    else q.payload = payload;
+    return q;
+  };
+
+  const p1 = shufflePart(items.filter((q) => getType(q) === 'MCQ')).map(transformQuestion);
+  const p2 = shufflePart(items.filter((q) => getType(q) === 'TRUE_FALSE')).map(transformQuestion);
+  const p3 = shufflePart(items.filter((q) => getType(q) === 'SHORT_ANSWER')).map(transformQuestion);
+
+  return {
+    examCode: String(examCode),
+    items: [...p1, ...p2, ...p3],
+  };
+}
+
+/**
+ * Sinh hàng loạt N mã đề đảo khác nhau từ 1 đề gốc (VD: 101, 102, 103, 104)
+ */
+function generateShuffledExamBatch(items, {
+  count = 4,
+  startCode = 101,
+  shuffleQuestions = true,
+  keepDifficultyOrder = true,
+  shuffleMcqOptions = true,
+  shuffleTfStatements = false,
+} = {}) {
+  const safeCount = Math.max(1, Math.min(12, Number(count) || 1));
+  const baseCode = Number.isFinite(Number(startCode)) ? Number(startCode) : 101;
+  const seenSigs = new Set();
+  const variants = [];
+
+  for (let i = 0; i < safeCount; i += 1) {
+    const code = String(baseCode + i);
+    let chosen = null;
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const cand = shuffleExamVariant(items, {
+        examCode: code,
+        shuffleQuestions,
+        keepDifficultyOrder,
+        shuffleMcqOptions,
+        shuffleTfStatements,
+      });
+      const sig = cand.items.map((q) => {
+        const p = q.payload_json || q.payload || {};
+        return `${q.id}:${p.correct || (p.statements ? p.statements.map((s) => (s.ok ?? s.isTrue) ? '1' : '0').join('') : '')}`;
+      }).join('|');
+      chosen = cand;
+      if (!seenSigs.has(sig)) {
+        seenSigs.add(sig);
+        break;
+      }
+    }
+    variants.push(chosen);
+  }
+  return variants;
+}
+
+/**
+ * Tạo đề thi thử tốt nghiệp (12-4-6), Đề luyện theo Chuyên đề/Chủ đề con, hoặc Đề chọn thủ công
  */
 function generateStandardOrTopicExam({
   title,
   examMode = 'MOCK_GRAD',
   targetTier = '7+',
   topicIds = [],
+  skillIds = [],
+  questionIds = [],
+  strictTopicOnly = true,
   compact = false,
+  shuffleOptions = null,
   createdBy,
   studentId = null,
   assignedClassId = null,
@@ -246,22 +386,46 @@ function generateStandardOrTopicExam({
   };
 
   let allQuestions = db.prepare(`SELECT * FROM questions WHERE status = 'APPROVED'`).all();
-  if (examMode === 'TOPIC_PRACTICE' && Array.isArray(topicIds) && topicIds.length > 0) {
-    const topicSet = new Set(topicIds);
-    const filtered = allQuestions.filter((q) => topicSet.has(q.topic_id));
-    if (filtered.length >= 6) {
-      allQuestions = filtered;
+  let p1 = [], p2 = [], p3 = [];
+
+  if (Array.isArray(questionIds) && questionIds.length > 0) {
+    const byId = new Map(allQuestions.map((q) => [q.id, q]));
+    const picked = questionIds.map((id) => byId.get(id)).filter(Boolean);
+    p1 = picked.filter((q) => q.question_type === 'MCQ');
+    p2 = picked.filter((q) => q.question_type === 'TRUE_FALSE');
+    p3 = picked.filter((q) => q.question_type === 'SHORT_ANSWER');
+  } else {
+    if (examMode === 'TOPIC_PRACTICE' && (topicIds.length > 0 || skillIds.length > 0)) {
+      const topicSet = new Set(topicIds);
+      const skillSet = new Set(skillIds);
+      const filtered = allQuestions.filter((q) => {
+        if (skillSet.size > 0) return skillSet.has(q.skill_tag_id);
+        return topicSet.has(q.topic_id);
+      });
+      if (filtered.length > 0 && (strictTopicOnly || filtered.length >= 6)) {
+        allQuestions = filtered;
+      }
     }
+
+    const seenIds = getSeenQuestionIds(studentId);
+    const usedIds = new Set();
+
+    p1 = pickPartByMatrix(allQuestions, 'MCQ', matrix.part1, usedIds, seenIds);
+    p2 = pickPartByMatrix(allQuestions, 'TRUE_FALSE', matrix.part2, usedIds, seenIds);
+    p3 = pickPartByMatrix(allQuestions, 'SHORT_ANSWER', matrix.part3, usedIds, seenIds);
   }
 
-  const seenIds = getSeenQuestionIds(studentId);
-  const usedIds = new Set();
+  let orderedItems = [...p1, ...p2, ...p3];
+  let examCode = null;
+  if (shuffleOptions && (shuffleOptions.shuffleQuestions || shuffleOptions.shuffleMcqOptions || shuffleOptions.shuffleTfStatements)) {
+    const sh = shuffleExamVariant(orderedItems, shuffleOptions);
+    orderedItems = sh.items;
+    examCode = sh.examCode;
+    p1 = orderedItems.filter((q) => q.question_type === 'MCQ');
+    p2 = orderedItems.filter((q) => q.question_type === 'TRUE_FALSE');
+    p3 = orderedItems.filter((q) => q.question_type === 'SHORT_ANSWER');
+  }
 
-  const p1 = pickPartByMatrix(allQuestions, 'MCQ', matrix.part1, usedIds, seenIds);
-  const p2 = pickPartByMatrix(allQuestions, 'TRUE_FALSE', matrix.part2, usedIds, seenIds);
-  const p3 = pickPartByMatrix(allQuestions, 'SHORT_ANSWER', matrix.part3, usedIds, seenIds);
-
-  // Nếu chế độ chuyên đề có ít câu ở 1 dạng nào đó, bù thêm từ kho chung của cùng chuyên đề hoặc bổ sung cảnh báo trong matrix_config
   const examId = `exam_${uuidv4().slice(0, 10)}`;
   const durationMinutes = compact ? 45 : 90;
   const finalTitle = title || (
@@ -279,21 +443,35 @@ function generateStandardOrTopicExam({
     examMode,
     targetTier,
     durationMinutes,
-    JSON.stringify({ matrix, topicIds, compact }),
+    JSON.stringify({ matrix, topicIds, skillIds, compact, examCode }),
     createdBy,
     assignedClassId
   );
 
   const insertQ = db.prepare(`
     INSERT INTO exam_questions (exam_id, question_id, part_number, order_index, is_generated_variant, variant_json)
-    VALUES (?, ?, ?, ?, 0, NULL)
+    VALUES (?, ?, ?, ?, ?, ?)
   `);
 
-  p1.forEach((q, idx) => insertQ.run(examId, q.id, 1, idx + 1));
-  p2.forEach((q, idx) => insertQ.run(examId, q.id, 2, idx + 1));
-  p3.forEach((q, idx) => insertQ.run(examId, q.id, 3, idx + 1));
+  const savePart = (arr, partNum) => {
+    arr.forEach((q, idx) => {
+      const hasShuffledPayload = Boolean(shuffleOptions);
+      insertQ.run(
+        examId,
+        q.id,
+        partNum,
+        idx + 1,
+        hasShuffledPayload ? 1 : 0,
+        hasShuffledPayload ? JSON.stringify({ ...q, payload_json: typeof q.payload_json === 'string' ? q.payload_json : JSON.stringify(q.payload_json) }) : null
+      );
+    });
+  };
 
-  return { examId, title: finalTitle, counts: { part1: p1.length, part2: p2.length, part3: p3.length } };
+  savePart(p1, 1);
+  savePart(p2, 2);
+  savePart(p3, 3);
+
+  return { examId, title: finalTitle, examCode, counts: { part1: p1.length, part2: p2.length, part3: p3.length } };
 }
 
 /**
@@ -417,6 +595,8 @@ function generateSimilarMistakeExam({ studentId, maxQuestions = 10 }) {
 
 module.exports = {
   TIER_MATRICES,
+  shuffleExamVariant,
+  generateShuffledExamBatch,
   generateStandardOrTopicExam,
   generateSimilarMistakeExam,
 };

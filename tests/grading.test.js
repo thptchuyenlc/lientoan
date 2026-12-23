@@ -120,3 +120,110 @@ Câu 2. Tính $3 + 4$.
   assert.equal(parsed[1].question_type, 'SHORT_ANSWER');
   assert.equal(parsed[1].payload_json.answer, '7');
 });
+
+const { shuffleExamVariant, generateShuffledExamBatch } = require('../src/examGenerator');
+
+test('Đảo đề: đảo câu hỏi & phương án A/B/C/D luôn giữ chính xác nội dung đáp án đúng và không sửa mảng gốc', () => {
+  const baseItems = [
+    {
+      id: 'q1', question_type: 'MCQ', difficulty: 'NB',
+      payload_json: {
+        options: [
+          { key: 'A', text: '$x = 1$' },
+          { key: 'B', text: '$x = 2$' },
+          { key: 'C', text: '$x = 3$' },
+          { key: 'D', text: '$x = 4$' },
+        ],
+        correct: 'B',
+      },
+    },
+    {
+      id: 'q2', question_type: 'MCQ', difficulty: 'TH',
+      payload_json: {
+        options: [
+          { key: 'A', text: 'Khẳng định 1' },
+          { key: 'B', text: 'Khẳng định 2' },
+          { key: 'C', text: 'Khẳng định 3' },
+          { key: 'D', text: 'Tất cả đều đúng' },
+        ],
+        correct: 'D',
+      },
+    },
+    {
+      id: 'q3', question_type: 'TRUE_FALSE', difficulty: 'TH',
+      payload_json: {
+        statements: [
+          { key: 'a', text: 'Mệnh đề 1', isTrue: true },
+          { key: 'b', text: 'Mệnh đề 2', isTrue: false },
+          { key: 'c', text: 'Mệnh đề 3', isTrue: true },
+          { key: 'd', text: 'Mệnh đề 4', isTrue: false },
+        ],
+      },
+    },
+    {
+      id: 'q4', question_type: 'SHORT_ANSWER', difficulty: 'VD',
+      payload_json: { answer: '42', tolerance: 0.01 },
+    },
+  ];
+
+  const origCopy = JSON.stringify(baseItems);
+  const v = shuffleExamVariant(baseItems, {
+    examCode: '201',
+    shuffleQuestions: true,
+    keepDifficultyOrder: true,
+    shuffleMcqOptions: true,
+    shuffleTfStatements: true,
+  });
+
+  // Never mutates baseItems
+  assert.equal(JSON.stringify(baseItems), origCopy);
+  assert.equal(v.examCode, '201');
+  assert.equal(v.items.length, 4);
+
+  // q1 (NB) stays before q2 (TH) when keepDifficultyOrder = true
+  assert.equal(v.items[0].id, 'q1');
+  assert.equal(v.items[1].id, 'q2');
+
+  // q1 correct option text MUST still be "$x = 2$"
+  const q1CorOpt = v.items[0].payload_json.options.find((o) => o.key === v.items[0].payload_json.correct);
+  assert.equal(q1CorOpt.text, '$x = 2$');
+
+  // q2 contains "Tất cả đều đúng" -> option order must stay locked!
+  assert.equal(v.items[1].payload_json.options[3].text, 'Tất cả đều đúng');
+  assert.equal(v.items[1].payload_json.correct, 'D');
+
+  // q3 TF statements re-labeled a,b,c,d and keep true/false pairing with text
+  const sts = v.items[2].payload_json.statements;
+  assert.deepEqual(sts.map((s) => s.key), ['a', 'b', 'c', 'd']);
+  for (const s of sts) {
+    const expectedTrue = s.text === 'Mệnh đề 1' || s.text === 'Mệnh đề 3';
+    assert.equal(s.isTrue, expectedTrue);
+  }
+});
+
+test('Sinh hàng loạt 4 mã đề đảo (101–104) tạo đủ 4 mã đề chuẩn đáp án', () => {
+  const sample = [];
+  for (let i = 1; i <= 6; i += 1) {
+    sample.push({
+      id: `m${i}`, question_type: 'MCQ', difficulty: i <= 3 ? 'NB' : 'TH',
+      payload_json: {
+        options: [
+          { key: 'A', text: `Val ${i}-A` },
+          { key: 'B', text: `Val ${i}-B` },
+          { key: 'C', text: `Val ${i}-C` },
+          { key: 'D', text: `Val ${i}-D` },
+        ],
+        correct: 'A',
+      },
+    });
+  }
+  const batch = generateShuffledExamBatch(sample, { count: 4, startCode: 101 });
+  assert.equal(batch.length, 4);
+  assert.deepEqual(batch.map((b) => b.examCode), ['101', '102', '103', '104']);
+  for (const variant of batch) {
+    for (const q of variant.items) {
+      const corOpt = q.payload_json.options.find((o) => o.key === q.payload_json.correct);
+      assert.ok(corOpt && corOpt.text.endsWith('-A'), `Expected correct answer text to end with -A, got ${corOpt?.text}`);
+    }
+  }
+});
